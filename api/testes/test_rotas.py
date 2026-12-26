@@ -32,6 +32,20 @@ EXIGE: dict[tuple[str, str], Permissao | str] = {
     ("POST", "/api/usuarios"): Permissao.HISTORICO_E_USUARIOS,
     ("PATCH", "/api/usuarios/{usuario_id}"): Permissao.HISTORICO_E_USUARIOS,
     ("GET", "/api/historico"): Permissao.HISTORICO_E_USUARIOS,
+    # Todo mundo vê os produtos, mas preço e custo só aparecem para quem pode (test_produtos.py).
+    ("GET", "/api/produtos"): SO_ENTRAR,
+    ("GET", "/api/produtos/{produto_id}"): SO_ENTRAR,
+    ("POST", "/api/produtos"): Permissao.EDITAR_CADASTROS,
+    ("PATCH", "/api/produtos/{produto_id}"): Permissao.EDITAR_CADASTROS,
+    ("POST", "/api/produtos/{produto_id}/ajustes"): Permissao.MOVER_ESTOQUE,
+    ("GET", "/api/produtos/{produto_id}/movimentacoes"): Permissao.MOVER_ESTOQUE,
+    ("GET", "/api/clientes"): Permissao.VER_CLIENTES_E_PRECOS,
+    ("GET", "/api/clientes/{cliente_id}"): Permissao.VER_CLIENTES_E_PRECOS,
+    ("POST", "/api/clientes"): Permissao.EDITAR_CADASTROS,
+    ("PATCH", "/api/clientes/{cliente_id}"): Permissao.EDITAR_CADASTROS,
+    ("GET", "/api/clientes/{cliente_id}/precos"): Permissao.VER_CLIENTES_E_PRECOS,
+    ("PUT", "/api/clientes/{cliente_id}/precos/{produto_id}"): Permissao.EDITAR_CADASTROS,
+    ("DELETE", "/api/clientes/{cliente_id}/precos/{produto_id}"): Permissao.EDITAR_CADASTROS,
 }
 
 # Corpo válido de cada rota que recebe um.
@@ -43,6 +57,16 @@ CORPOS: dict[tuple[str, str], dict[str, Any]] = {
         "senha": "uma senha bem grande",
     },
     ("PATCH", "/api/usuarios/{usuario_id}"): {"nome": "Mudado"},
+    ("POST", "/api/produtos"): {"codigo": "NOVO", "nome": "Novo", "preco": "2.00", "custo": "1.00"},
+    ("PATCH", "/api/produtos/{produto_id}"): {"nome": "Mudado"},
+    ("POST", "/api/produtos/{produto_id}/ajustes"): {
+        "quantidade": -1,
+        "medida": "unidade",
+        "motivo": "Quebrou",
+    },
+    ("POST", "/api/clientes"): {"nome": "Novo"},
+    ("PATCH", "/api/clientes/{cliente_id}"): {"nome": "Mudado"},
+    ("PUT", "/api/clientes/{cliente_id}/precos/{produto_id}"): {"preco": "7.00"},
 }
 
 
@@ -74,7 +98,11 @@ COM_ENTRADA = [rota for rota in ROTAS if rota.exige]
 
 
 def _ids_de(alvo: EmpresaDeTeste) -> dict[str, object]:
-    return {"usuario_id": alvo.usuarios[Papel.VENDEDOR].id}
+    return {
+        "usuario_id": alvo.usuarios[Papel.VENDEDOR].id,
+        "produto_id": alvo.produto.id,
+        "cliente_id": alvo.comprador.id,
+    }
 
 
 def _retrato(dono: Engine, alvo: EmpresaDeTeste) -> dict[str, list[str]]:
@@ -142,6 +170,7 @@ TABELA = {
     Permissao.COMPRAR: {Papel.ESTOQUE, Papel.GERENTE},
     Permissao.CONTAS_E_COBRANCA: {Papel.FINANCEIRO, Papel.GERENTE},
     Permissao.HISTORICO_E_USUARIOS: {Papel.GERENTE},
+    Permissao.EDITAR_CADASTROS: {Papel.GERENTE},
 }
 
 

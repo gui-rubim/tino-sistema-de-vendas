@@ -2,6 +2,7 @@ import secrets
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Protocol
 
 import pytest
@@ -14,8 +15,9 @@ from app.acesso import COOKIE, hash_do_token
 from app.banco import criar_engine, informar_empresa
 from app.config import Config, ConfigDoDono
 from app.empresas import criar_empresa
+from app.estoque import abrir_estoque
 from app.main import criar_app
-from app.modelos import Empresa, Papel, Sessao, Usuario
+from app.modelos import Cliente, Empresa, Papel, PrecoDoCliente, Produto, Sessao, Usuario
 from app.preparar_banco import preparar
 from app.senhas import gerar_hash
 
@@ -25,12 +27,17 @@ SENHA_HASH = gerar_hash(SENHA)
 
 @dataclass
 class EmpresaDeTeste:
-    """Uma empresa com uma pessoa de cada perfil, todas já com sessão aberta."""
+    """Uma empresa com uma pessoa de cada perfil, todas já com sessão aberta.
+
+    O produto custa 10,00 no preço padrão e 8,00 para o cliente. Tem 30 no estoque, em caixa de 12.
+    """
 
     app: FastAPI
     empresa: Empresa
     usuarios: dict[Papel, Usuario]
     tokens: dict[Papel, str]
+    produto: Produto
+    comprador: Cliente
 
     def cliente(self, papel: Papel = Papel.GERENTE) -> TestClient:
         cliente = navegador(self.app)
@@ -91,8 +98,29 @@ def nova_empresa(app: FastAPI) -> CriarEmpresa:
                     senha_hash=SENHA_HASH,
                     papel=papel,
                 )
-            db.add_all(usuarios.values())
+            produto = Produto(
+                empresa_id=empresa.id,
+                codigo=marca.upper(),
+                nome=f"Caneta {marca}",
+                unidade="unidade",
+                embalagem="caixa",
+                unidades_por_embalagem=12,
+                preco=Decimal("10.00"),
+                custo=Decimal("6.00"),
+                estoque_de_seguranca=0,
+            )
+            cliente = Cliente(empresa_id=empresa.id, nome=f"Cliente {marca}")
+            db.add_all([*usuarios.values(), produto, cliente])
             db.flush()
+            abrir_estoque(db, produto, 30)
+            db.add(
+                PrecoDoCliente(
+                    empresa_id=empresa.id,
+                    cliente_id=cliente.id,
+                    produto_id=produto.id,
+                    preco=Decimal("8.00"),
+                )
+            )
             tokens = {papel: secrets.token_urlsafe(16) for papel in Papel}
             db.add_all(
                 Sessao(
@@ -103,7 +131,7 @@ def nova_empresa(app: FastAPI) -> CriarEmpresa:
                 )
                 for papel, usuario in usuarios.items()
             )
-        return EmpresaDeTeste(app, empresa, usuarios, tokens)
+        return EmpresaDeTeste(app, empresa, usuarios, tokens, produto, cliente)
 
     return criar
 
