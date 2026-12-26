@@ -40,6 +40,12 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  publicacao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck servidor/publicar.sh
+
   navegador:
     runs-on: ubuntu-latest
     steps:
