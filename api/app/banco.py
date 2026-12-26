@@ -1,21 +1,28 @@
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    Date,
     DateTime,
     Engine,
     MetaData,
     Numeric,
     Text,
+    cast,
     create_engine,
     func,
+    insert,
     make_url,
     select,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Session
+
+# O dia de quem usa o sistema. Em UTC, depois das 21h já seria amanhã.
+HOJE = cast(func.timezone("America/Sao_Paulo", func.now()), Date)
 
 
 class Base(DeclarativeBase):
@@ -53,3 +60,18 @@ def informar_empresa(db: Session, empresa_id: UUID) -> None:
     O valor vale só até o fim da transação, então não sobra para quem usar a conexão depois.
     """
     db.execute(select(func.set_config("app.empresa_id", str(empresa_id), True)))
+
+
+def gravar_em_lote(db: Session, linhas: Sequence[Base]) -> None:
+    """Grava várias linhas da mesma tabela em uma ida só ao banco.
+
+    Com `db.add_all` seria uma ida por linha, para trazer de volta o id que o banco criou. Aqui o
+    id não volta: serve para linhas que ninguém vai usar em seguida. Todas precisam ter os mesmos
+    campos preenchidos.
+    """
+    if linhas:
+        campos = [
+            {campo: valor for campo, valor in vars(linha).items() if not campo.startswith("_")}
+            for linha in linhas
+        ]
+        db.execute(insert(type(linhas[0])), campos)
