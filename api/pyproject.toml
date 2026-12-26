@@ -34,7 +34,7 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "testes/*" = ["S101"]
 # Os dados de exemplo são uma tabela: uma linha por item é mais fácil de ler.
-"app/exemplo.py" = ["E501"]
+"app/exemplo_dados.py" = ["E501"]
 
 [tool.mypy]
 strict = true

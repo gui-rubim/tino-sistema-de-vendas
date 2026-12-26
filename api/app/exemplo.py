@@ -1,85 +1,287 @@
-"""Uma distribuidora de papelaria e informática inventada, para testar e demonstrar.
+"""Enche uma empresa com a distribuidora inventada: cadastros e 90 dias de vendas.
 
-Nada aqui é de verdade: o DDD 00 não existe, e ".example" nunca vira endereço na internet.
+Grava tudo de uma vez, porque passar pedido por pedido levaria tempo demais no banco publicado.
+As contas são as mesmas das vendas de verdade (app/vendas.py), e os testes conferem o resultado.
 """
 
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from random import Random
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.estoque import abrir_estoque
-from app.modelos import Cliente, PrecoDoCliente, Produto
+from app import exemplo_dados as dados
+from app.banco import gravar_em_lote
+from app.modelos import (
+    Cliente,
+    Conta,
+    Contador,
+    Estoque,
+    ItemDoPedido,
+    Movimentacao,
+    Pedido,
+    PrecoDoCliente,
+    Produto,
+    StatusDoPedido,
+    TipoDeMovimentacao,
+)
+from app.vendas import COM_RESERVA, motivos_para_liberar, somar, vencimento
 
-# código, nome, unidade, embalagem, por embalagem, preço, custo, estoque de segurança, estoque
-PRODUTOS = [
-    ("PAP-A4-75", "Papel sulfite A4 75 g", "resma", "caixa", 10, "28.90", "21.40", 100, 640),
-    ("PAP-A4-90", "Papel sulfite A4 90 g", "resma", "caixa", 5, "37.50", "28.10", 30, 85),
-    ("PAP-A3-75", "Papel sulfite A3 75 g", "resma", "caixa", 5, "61.90", "46.80", 15, 40),
-    ("PAP-FOT-A4", "Papel fotográfico A4 brilhante", "pacote", "caixa", 20, "24.90", "15.70", 20, 12),
-    ("CAD-UNI-10", "Caderno universitário 10 matérias", "unidade", "pacote", 5, "22.90", "14.60", 60, 310),
-    ("CAD-UNI-1", "Caderno universitário 1 matéria", "unidade", "pacote", 10, "11.50", "6.90", 80, 420),
-    ("CAD-BRO-96", "Caderno brochura 96 folhas", "unidade", "pacote", 10, "8.20", "4.75", 80, 65),
-    ("AGE-DIA", "Agenda diária capa dura", "unidade", "caixa", 12, "34.90", "21.00", 12, 48),
-    ("CAN-AZ-07", "Caneta esferográfica azul 0,7 mm", "unidade", "caixa", 50, "1.60", "0.82", 500, 3150),
-    ("CAN-PT-07", "Caneta esferográfica preta 0,7 mm", "unidade", "caixa", 50, "1.60", "0.82", 500, 2480),
-    ("CAN-VM-07", "Caneta esferográfica vermelha 0,7 mm", "unidade", "caixa", 50, "1.60", "0.82", 200, 130),
-    ("CAN-GEL-PT", "Caneta gel preta 0,5 mm", "unidade", "caixa", 12, "5.40", "2.95", 60, 264),
-    ("LAP-HB", "Lápis preto HB", "unidade", "caixa", 144, "0.95", "0.41", 432, 2016),
-    ("LAP-COR-24", "Lápis de cor 24 cores", "estojo", "caixa", 12, "26.80", "17.30", 24, 96),
-    ("BOR-BR", "Borracha branca macia", "unidade", "caixa", 40, "1.30", "0.55", 120, 560),
-    ("MAR-TX-AM", "Marca-texto amarelo", "unidade", "caixa", 12, "3.90", "1.98", 96, 372),
-    ("MAR-QB-PT", "Marcador de quadro branco preto", "unidade", "caixa", 12, "6.70", "3.60", 48, 30),
-    ("COL-BAS-40", "Cola em bastão 40 g", "unidade", "caixa", 12, "9.80", "5.45", 36, 144),
-    ("FIT-TR-45", "Fita adesiva transparente 45 mm", "rolo", "pacote", 6, "5.90", "3.10", 60, 252),
-    ("GRA-26-6", "Grampo 26/6 com 5.000", "caixinha", "caixa", 20, "7.40", "3.85", 40, 180),
-    ("PAS-ELA-OF", "Pasta com elástico ofício", "unidade", "pacote", 10, "4.60", "2.30", 100, 390),
-    ("PAS-SUS", "Pasta suspensa marrom", "unidade", "caixa", 50, "3.80", "1.95", 100, 450),
-    ("TON-PT-15", "Toner preto compatível, modelo 15", "unidade", "caixa", 10, "79.90", "48.00", 15, 37),
-    ("TIN-PT-70", "Tinta preta para tanque 70 ml", "frasco", "caixa", 12, "39.90", "23.50", 24, 18),
-    ("MOU-USB", "Mouse óptico com fio USB", "unidade", "caixa", 20, "29.90", "16.40", 20, 74),
-    ("MOU-SF", "Mouse sem fio 2,4 GHz", "unidade", "caixa", 20, "54.90", "32.00", 20, 53),
-    ("TEC-USB", "Teclado com fio USB ABNT2", "unidade", "caixa", 10, "49.90", "29.80", 15, 41),
-    ("PEN-32", "Pen drive 32 GB", "unidade", "caixa", 25, "32.90", "19.20", 40, 112),
-    ("CAB-HDMI-2", "Cabo HDMI 2 m", "unidade", "pacote", 10, "24.50", "11.90", 20, 68),
-    ("CAL-MESA", "Calculadora de mesa 12 dígitos", "unidade", "caixa", 10, "44.90", "26.70", 8, 22),
-]  # fmt: skip
-
-# nome, contato, limite de crédito, prazo em dias, observação
-CLIENTES = [
-    ("Papelaria Ponto e Vírgula", "(00) 90000-0001", "8000", 28, "Pede toda segunda. Prefere entrega de manhã."),
-    ("Papelaria Folha Nova", "(00) 90000-0002", "5000", 21, ""),
-    ("Livraria Página Marcada", "compras@paginamarcada.example", "6500", 28, "Nota sempre com o número do pedido deles."),
-    ("Escola Girassol Amarelo", "secretaria@girassolamarelo.example", "12000", 30, "Compra grande em janeiro e julho."),
-    ("Colégio Monte Sereno", "almoxarifado@montesereno.example", "15000", 30, ""),
-    ("Creche Pé de Moleque", "(00) 90000-0006", "1500", 14, "Só lápis e borracha sem cheiro."),
-    ("Contabilidade Três Colunas", "financeiro@trescolunas.example", "3000", 21, "Papel A4 todo mês."),
-    ("Advocacia Vírgula & Ponto", "(00) 90000-0008", "2500", 21, ""),
-    ("Clínica Bem-te-vi", "recepcao@clinicabemtevi.example", "4000", 28, ""),
-    ("Gráfica Tinta Fresca", "(00) 90000-0010", "10000", 14, "Avisar quando o papel fotográfico chegar."),
-    ("Copiadora Sai na Hora", "(00) 90000-0011", "3500", 7, "Costuma pedir de última hora."),
-    ("Mercadinho da Ladeira", "(00) 90000-0012", "1200", 7, ""),
-    ("Informática Tecla Certa", "vendas@teclacerta.example", "9000", 28, "Compra mouse e teclado em caixa fechada."),
-    ("Imobiliária Chave na Porta", "(00) 90000-0014", "2000", 21, ""),
-    ("Ateliê Lápis Torto", "ola@lapistorto.example", "800", 0, "Paga na entrega."),
-]  # fmt: skip
-
-# Quem compra muito tem preço próprio: cliente, produto, preço.
-PRECOS = [
-    ("Papelaria Ponto e Vírgula", "CAN-AZ-07", "1.42"),
-    ("Papelaria Ponto e Vírgula", "CAD-UNI-10", "20.90"),
-    ("Escola Girassol Amarelo", "PAP-A4-75", "26.50"),
-    ("Escola Girassol Amarelo", "LAP-HB", "0.82"),
-    ("Colégio Monte Sereno", "PAP-A4-75", "26.20"),
-    ("Contabilidade Três Colunas", "PAP-A4-75", "27.90"),
-    ("Gráfica Tinta Fresca", "PAP-A3-75", "56.90"),
-    ("Informática Tecla Certa", "MOU-USB", "26.40"),
-    ("Informática Tecla Certa", "TEC-USB", "44.90"),
-]
+DIAS = 90
+BRASILIA = timezone(timedelta(hours=-3))
 
 
-def encher(db: Session, empresa_id: UUID) -> None:
+@dataclass
+class _Venda:
+    pedido: Pedido
+    cliente: Cliente
+    itens: dict[str, int]
+    paga_em: datetime | None = None
+
+
+@dataclass
+class _Historia:
+    """O que já foi vendido, na ordem em que aconteceu."""
+
+    empresa_id: UUID
+    produtos: dict[str, Produto]
+    clientes: dict[str, Cliente]
+    precos: dict[tuple[str, str], Decimal]
+    vendas: list[_Venda] = field(default_factory=list)
+
+    def preco(self, cliente: str, codigo: str) -> Decimal:
+        return self.precos.get((cliente, codigo), self.produtos[codigo].preco)
+
+    def usado(self, cliente: Cliente, quando: datetime) -> Decimal:
+        return sum(
+            (
+                venda.pedido.total
+                for venda in self.vendas
+                if venda.cliente is cliente
+                and venda.pedido.aprovado_em
+                and (venda.paga_em is None or venda.paga_em > quando)
+            ),
+            Decimal(0),
+        )
+
+    def montar(
+        self, nome: str, quando: datetime, itens: dict[str, int], desconto: Decimal
+    ) -> _Venda:
+        _, total = somar(
+            ((quantos, self.preco(nome, codigo)) for codigo, quantos in itens.items()), desconto
+        )
+        pedido = Pedido(
+            empresa_id=self.empresa_id,
+            numero=len(self.vendas) + 1,
+            cliente_id=self.clientes[nome].id,
+            status=StatusDoPedido.RASCUNHO,
+            desconto=desconto,
+            total=total,
+            motivos_da_liberacao=[],
+            versao=1,
+            criado_em=quando - timedelta(minutes=20),
+            aprovado_em=None,
+            entregue_em=None,
+        )
+        return _Venda(pedido, self.clientes[nome], itens)
+
+
+def _dia_util(dia: date) -> date:
+    while dia.weekday() >= 5:
+        dia += timedelta(days=1)
+    return dia
+
+
+def _as(dia: date, hora: int, minuto: int = 0) -> datetime:
+    return datetime.combine(dia, time(hora, minuto), BRASILIA)
+
+
+def _quantidade(valor: float, preco: Decimal, por_embalagem: int) -> int:
+    """Quem compra muito leva caixa fechada; quem compra pouco leva solto."""
+    unidades = max(1, round(valor / float(preco)))
+    return unidades - unidades % por_embalagem if unidades >= por_embalagem else unidades
+
+
+def _vendas_entregues(historia: _Historia, hoje: date, agora: datetime, sorte: Random) -> None:
+    compras = []
+    for nome, intervalo, gasto, atraso, parou_ha, leva in dados.HABITOS:
+        dias_atras = DIAS - sorte.randrange(intervalo)
+        # As últimas já aparecem em aberto, então aqui param antes.
+        while dias_atras > max(parou_ha, 5):
+            dia = _dia_util(hoje - timedelta(days=dias_atras))
+            quando = _as(dia, sorte.randint(9, 16), sorte.randrange(60))
+            compras.append((quando, nome, gasto, atraso, leva.split()))
+            dias_atras -= max(3, intervalo + sorte.randint(-2, 2))
+
+    for quando, nome, gasto, atraso, codigos in sorted(compras):
+        escolhidos = sorte.sample(codigos, k=sorte.randint(2, min(4, len(codigos))))
+        itens = {
+            codigo: _quantidade(
+                gasto * sorte.uniform(0.6, 1.4),
+                historia.preco(nome, codigo),
+                historia.produtos[codigo].unidades_por_embalagem,
+            )
+            for codigo in escolhidos
+        }
+        venda = historia.montar(nome, quando, itens, Decimal(sorte.choice([0, 0, 0, 0, 5])))
+        cliente, pedido = venda.cliente, venda.pedido
+        if motivos_para_liberar(
+            historia.usado(cliente, quando),
+            cliente.limite_de_credito,
+            pedido.total,
+            pedido.desconto,
+        ):
+            continue  # Sem crédito, a compra não aconteceu.
+
+        entregue = _dia_util(quando.date() + timedelta(days=1))
+        pedido.status = StatusDoPedido.ENTREGUE
+        pedido.versao = 4
+        pedido.aprovado_em = quando
+        pedido.entregue_em = _as(entregue, sorte.randint(8, 17), sorte.randrange(60))
+        paga_em = _dia_util(
+            vencimento(entregue, cliente.prazo_em_dias)
+            + timedelta(days=sorte.randint(atraso // 2, atraso * 2))
+        )
+        # Paga no fim do dia, sempre depois da entrega.
+        if _as(paga_em, 18) <= agora:
+            venda.paga_em = _as(paga_em, 18)
+        historia.vendas.append(venda)
+
+
+def _em_aberto(historia: _Historia, agora: datetime) -> None:
+    for nome, horas, etapa, desconto, itens in dados.EM_ABERTO:
+        quando = agora - timedelta(hours=horas)
+        venda = historia.montar(nome, quando, itens, Decimal(desconto))
+        pedido = venda.pedido
+        pedido.status = StatusDoPedido(etapa)
+        if pedido.status == StatusDoPedido.AGUARDANDO_LIBERACAO:
+            pedido.motivos_da_liberacao = motivos_para_liberar(
+                historia.usado(venda.cliente, quando),
+                venda.cliente.limite_de_credito,
+                pedido.total,
+                pedido.desconto,
+            )
+            pedido.versao = 2
+        elif pedido.status in COM_RESERVA:
+            pedido.versao = 3 if pedido.status == StatusDoPedido.SEPARADO else 2
+            pedido.aprovado_em = quando
+        historia.vendas.append(venda)
+
+
+def _ids(db: Session, quantos: int) -> Iterator[UUID]:
+    """Os ids que as outras linhas vão citar, pedidos de uma vez."""
+    return iter(db.scalars(select(func.uuidv7()).select_from(func.generate_series(1, quantos))))
+
+
+def _gravar(db: Session, historia: _Historia, inicio: datetime) -> None:
+    empresa_id, produtos = historia.empresa_id, historia.produtos
+    for venda, id_ in zip(historia.vendas, _ids(db, len(historia.vendas)), strict=True):
+        venda.pedido.id = id_
+    gravar_em_lote(db, [venda.pedido for venda in historia.vendas])
+    db.add(Contador(empresa_id=empresa_id, pedidos=len(historia.vendas)))
+
+    saiu: Counter[str] = Counter()
+    reservado: Counter[str] = Counter()
+    movimentacoes: list[Movimentacao] = []
+    itens: list[ItemDoPedido] = []
+    contas: list[Conta] = []
+    saldos: list[Estoque] = []
+
+    def anotar(
+        tipo: TipoDeMovimentacao,
+        codigo: str,
+        quando: datetime,
+        pedido_id: UUID | None,
+        **mudou: int,
+    ) -> None:
+        movimentacoes.append(
+            Movimentacao(
+                empresa_id=empresa_id,
+                produto_id=produtos[codigo].id,
+                tipo=tipo,
+                pedido_id=pedido_id,
+                criada_em=quando,
+                **mudou,
+            )
+        )
+
+    for venda in historia.vendas:
+        pedido = venda.pedido
+        for codigo, quantos in venda.itens.items():
+            itens.append(
+                ItemDoPedido(
+                    empresa_id=empresa_id,
+                    pedido_id=pedido.id,
+                    produto_id=produtos[codigo].id,
+                    quantidade=quantos,
+                    preco=historia.preco(venda.cliente.nome, codigo),
+                )
+            )
+            if pedido.aprovado_em:
+                anotar(
+                    TipoDeMovimentacao.RESERVA,
+                    codigo,
+                    pedido.aprovado_em,
+                    pedido.id,
+                    fisico=0,
+                    reservado=quantos,
+                )
+                reservado[codigo] += quantos
+            if pedido.entregue_em:
+                anotar(
+                    TipoDeMovimentacao.ENTREGA,
+                    codigo,
+                    pedido.entregue_em,
+                    pedido.id,
+                    fisico=-quantos,
+                    reservado=-quantos,
+                )
+                reservado[codigo] -= quantos
+                saiu[codigo] += quantos
+        if pedido.entregue_em:
+            entregue = pedido.entregue_em.astimezone(BRASILIA).date()
+            contas.append(
+                Conta(
+                    empresa_id=empresa_id,
+                    pedido_id=pedido.id,
+                    cliente_id=venda.cliente.id,
+                    valor=pedido.total,
+                    vencimento=vencimento(entregue, venda.cliente.prazo_em_dias),
+                    paga_em=venda.paga_em,
+                    criada_em=pedido.entregue_em,
+                )
+            )
+
+    # O estoque começou com o que saiu mais o que sobrou.
+    for codigo, *_, sobrou in dados.PRODUTOS:
+        codigo, sobrou = str(codigo), int(sobrou)
+        entrou = saiu[codigo] + sobrou
+        anotar(TipoDeMovimentacao.ENTRADA_INICIAL, codigo, inicio, None, fisico=entrou, reservado=0)
+        saldos.append(
+            Estoque(
+                empresa_id=empresa_id,
+                produto_id=produtos[codigo].id,
+                fisico=sobrou,
+                reservado=reservado[codigo],
+            )
+        )
+    # Os ids seguem a ordem de gravação, e as listas usam os ids.
+    movimentacoes.sort(key=lambda movimentacao: movimentacao.criada_em)
+    for linhas in (itens, contas, saldos, movimentacoes):
+        gravar_em_lote(db, linhas)
+
+
+def encher(db: Session, empresa_id: UUID, agora: datetime | None = None) -> None:
     """Põe os dados em uma empresa vazia. A transação já precisa ter informado a empresa."""
+    agora = (agora or db.execute(select(func.now())).scalar_one()).astimezone(BRASILIA)
+    hoje = agora.date()
+    inicio = _as(hoje - timedelta(days=DIAS + 5), 8)
+
     produtos = {
         codigo: Produto(
             empresa_id=empresa_id,
@@ -91,8 +293,11 @@ def encher(db: Session, empresa_id: UUID) -> None:
             preco=Decimal(preco),
             custo=Decimal(custo),
             estoque_de_seguranca=seguranca,
+            criado_em=inicio,
         )
-        for codigo, nome, unidade, embalagem, por_embalagem, preco, custo, seguranca, _ in PRODUTOS
+        for codigo, nome, unidade, embalagem, por_embalagem, preco, custo, seguranca, _ in (
+            dados.PRODUTOS
+        )
     }
     clientes = {
         nome: Cliente(
@@ -102,21 +307,33 @@ def encher(db: Session, empresa_id: UUID) -> None:
             limite_de_credito=Decimal(limite),
             prazo_em_dias=prazo,
             observacao=observacao,
+            criado_em=inicio,
         )
-        for nome, contato, limite, prazo, observacao in CLIENTES
+        for nome, contato, limite, prazo, observacao in dados.CLIENTES
     }
-    db.add_all([*produtos.values(), *clientes.values()])
-    db.flush()
-
-    for codigo, *_, quantidade in PRODUTOS:
-        abrir_estoque(db, produtos[str(codigo)], int(quantidade))
-    db.add_all(
-        PrecoDoCliente(
-            empresa_id=empresa_id,
-            cliente_id=clientes[cliente].id,
-            produto_id=produtos[produto].id,
-            preco=Decimal(preco),
-        )
-        for cliente, produto, preco in PRECOS
+    ids = _ids(db, len(produtos) + len(clientes))
+    for produto in produtos.values():
+        produto.id = next(ids)
+    for cliente in clientes.values():
+        cliente.id = next(ids)
+    gravar_em_lote(db, list(produtos.values()))
+    gravar_em_lote(db, list(clientes.values()))
+    precos = {(cliente, codigo): Decimal(preco) for cliente, codigo, preco in dados.PRECOS}
+    gravar_em_lote(
+        db,
+        [
+            PrecoDoCliente(
+                empresa_id=empresa_id,
+                cliente_id=clientes[cliente].id,
+                produto_id=produtos[codigo].id,
+                preco=preco,
+            )
+            for (cliente, codigo), preco in precos.items()
+        ],
     )
-    db.flush()
+
+    historia = _Historia(empresa_id, produtos, clientes, precos)
+    # Sempre a mesma semente: toda cópia conta a mesma história, só muda o dia de hoje.
+    _vendas_entregues(historia, hoje, agora, Random(2026))  # noqa: S311 (não é segredo)
+    _em_aberto(historia, agora)
+    _gravar(db, historia, inicio)
