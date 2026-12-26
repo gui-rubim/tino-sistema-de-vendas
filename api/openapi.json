@@ -11,7 +11,7 @@
           "saude"
         ],
         "summary": "Ver Saude",
-        "description": "Diz se a API está no ar e se o banco responde.",
+        "description": "Diz se a API está no ar, em que versão, e se o banco responde.",
         "operationId": "ver_saude_api_saude_get",
         "responses": {
           "200": {
@@ -30,6 +30,140 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demonstracao": {
+      "post": {
+        "tags": [
+          "demonstração"
+        ],
+        "summary": "Entrar",
+        "description": "Entra sem cadastro no perfil escolhido. Quem já tem uma cópia só troca de perfil nela.",
+        "operationId": "entrar_api_demonstracao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Visita"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eu"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demonstracao/recomecar": {
+      "post": {
+        "tags": [
+          "demonstração"
+        ],
+        "summary": "Recomecar",
+        "description": "Troca a cópia por uma nova, no mesmo perfil. A antiga deixa de valer na hora.",
+        "operationId": "recomecar_api_demonstracao_recomecar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eu"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
                 }
               }
             }
@@ -3268,13 +3402,26 @@
           "demonstracao": {
             "type": "boolean",
             "title": "Demonstracao"
+          },
+          "vence_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence Em"
           }
         },
         "type": "object",
         "required": [
           "nome",
           "apelido",
-          "demonstracao"
+          "demonstracao",
+          "vence_em"
         ],
         "title": "EmpresaAtual"
       },
@@ -4469,12 +4616,17 @@
               }
             ],
             "title": "Hora Do Banco"
+          },
+          "versao": {
+            "type": "string",
+            "title": "Versao"
           }
         },
         "type": "object",
         "required": [
           "banco",
-          "hora_do_banco"
+          "hora_do_banco",
+          "versao"
         ],
         "title": "Saude"
       },
@@ -4712,6 +4864,19 @@
           "versao"
         ],
         "title": "Versao"
+      },
+      "Visita": {
+        "properties": {
+          "papel": {
+            "$ref": "#/components/schemas/Papel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "papel"
+        ],
+        "title": "Visita"
       }
     }
   }

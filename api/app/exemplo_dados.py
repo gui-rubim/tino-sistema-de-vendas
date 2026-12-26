@@ -3,6 +3,16 @@
 Nada aqui é de verdade: o DDD 00 não existe, e ".example" nunca vira endereço na internet.
 """
 
+EMPRESA = "Distribuidora de Exemplo"
+
+# Quem trabalha na demonstração, um em cada perfil. O gerente vem primeiro.
+PESSOAS = [
+    ("Ana Prado", "ana@exemplo.example", "gerente"),
+    ("Davi Rocha", "davi@exemplo.example", "vendedor"),
+    ("Elisa Nunes", "elisa@exemplo.example", "estoque"),
+    ("Caio Lima", "caio@exemplo.example", "financeiro"),
+]
+
 # código, nome, unidade, embalagem, por embalagem, preço, custo, estoque de segurança, estoque
 PRODUTOS = [
     ("PAP-A4-75", "Papel sulfite A4 75 g", "resma", "caixa", 10, "28.90", "21.40", 100, 640),

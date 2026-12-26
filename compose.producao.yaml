@@ -1,6 +1,8 @@
 # Só a API, com o banco em outro serviço. O .env tem dois endereços do mesmo banco:
 # DATABASE_URL, com o usuário limitado da API, e DATABASE_URL_DONO, para as migrações.
 # ENDERECO_DO_SITE é onde o site abre: a API só aceita envios que venham dele.
+# SEGREDO_DO_SITE é o que a Vercel manda no cabeçalho X-Tino-Segredo. Sem ele, a API não acredita
+# no endereço de quem visita, e todo mundo divide o mesmo limite de demonstrações por hora.
 # docker compose -f compose.producao.yaml up -d --build --wait
 name: tino-producao
 
@@ -23,6 +25,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?defina no .env}
       ENDERECO_DO_SITE: ${ENDERECO_DO_SITE:?defina no .env, como https://exemplo.com}
+      SEGREDO_DO_SITE: ${SEGREDO_DO_SITE:?defina no .env}
+      VERSAO: ${VERSAO:-desconhecida}
     ports:
       - "127.0.0.1:${PORTA_API:-8020}:8000"
     restart: unless-stopped

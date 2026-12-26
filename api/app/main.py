@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from app import (
     clientes,
     contas,
+    demonstracao,
     entrada,
     estoque,
     historico,
@@ -19,6 +20,9 @@ from app import (
 from app.banco import criar_engine
 from app.config import Config
 from app.protecao import proteger
+
+# O maior pedido, com 100 itens, não chega a 20 mil bytes.
+MAIOR_CORPO = 64 * 1024
 
 
 def criar_app(config: Config | None = None) -> FastAPI:
@@ -38,13 +42,15 @@ def criar_app(config: Config | None = None) -> FastAPI:
         redoc_url=None,
         swagger_ui_oauth2_redirect_url=None,
         openapi_url="/api/openapi.json",
+        max_body_size=MAIOR_CORPO,
     )
     app.state.engine = engine
-    app.state.endereco_do_site = config.endereco_do_site
+    app.state.config = config
     app.state.transacoes = sessionmaker(engine, expire_on_commit=False)
     app.middleware("http")(proteger)
     for modulo in (
         saude,
+        demonstracao,
         entrada,
         painel,
         pedidos,

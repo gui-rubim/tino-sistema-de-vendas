@@ -1,27 +1,19 @@
 """Faz o caminho completo pela API no ar e mostra cada passo.
 
-Uso: docker compose exec api python -m app.roteiro
+Uso: docker compose exec api python -m app.roteiro [endereço do site]
 
-As empresas criadas aqui são de demonstração e vencem em uma hora.
+Usa só a API, como um visitante. As duas cópias que ele abre somem em 24 horas.
 """
 
 import json
 import secrets
-from datetime import UTC, datetime, timedelta
+import sys
 from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
-from sqlalchemy.orm import Session
-
-from app.banco import criar_engine
-from app.config import Config
-from app.empresas import criar_empresa
-from app.exemplo import encher
-from app.senhas import gerar_hash
-
-API = "http://127.0.0.1:8000/api"
+SITE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 
 
 class Pessoa:
@@ -38,8 +30,8 @@ class Pessoa:
         espera: int = 200,
         chave: str | None = None,
     ) -> Any:
-        pedido = Request(  # noqa: S310 (o endereço é fixo)
-            API + caminho,
+        pedido = Request(  # noqa: S310 (quem roda escolhe o endereço)
+            f"{SITE}/api{caminho}",
             method=metodo,
             data=None if corpo is None else json.dumps(corpo).encode(),
             headers={
@@ -49,7 +41,7 @@ class Pessoa:
             },
         )
         try:
-            resposta = urlopen(pedido, timeout=15)  # noqa: S310
+            resposta = urlopen(pedido, timeout=30)  # noqa: S310
         except HTTPError as erro:
             resposta = erro
         with resposta:
@@ -61,23 +53,6 @@ class Pessoa:
             if novo := resposta.headers.get("Set-Cookie"):
                 self.cookie = novo.split(";")[0]
         return json.loads(texto) if texto else None
-
-
-def _empresa(nome: str, senha: str, *, com_exemplos: bool = False) -> str:
-    apelido = f"roteiro-{secrets.token_hex(4)}"
-    with Session(criar_engine(Config().database_url)) as db, db.begin():
-        empresa, _ = criar_empresa(
-            db,
-            nome=nome,
-            apelido=apelido,
-            gerente="Ana",
-            email="ana@exemplo.com",
-            senha_hash=gerar_hash(senha),
-            vence_em=datetime.now(UTC) + timedelta(hours=1),
-        )
-        if com_exemplos:
-            encher(db, empresa.id)
-    return apelido
 
 
 def _contar(produto: dict[str, Any]) -> str:
@@ -160,15 +135,14 @@ def _vender(ana: Pessoa, bia: Pessoa, escola: dict[str, Any], lapis: dict[str, A
 
 def main() -> None:
     senha = secrets.token_urlsafe(16)
-    empresa = _empresa("Distribuidora A", senha, com_exemplos=True)
-    vizinha = _empresa("Distribuidora B", senha)
-    print(f"1. Duas empresas criadas: {empresa} e {vizinha}.")
-
-    ana, gerente_vizinha, bia = Pessoa(), Pessoa(), Pessoa()
-    entrada = {"email": "ana@exemplo.com", "senha": senha}
-    eu = ana.pedir("POST", "/entrar", entrada | {"empresa": empresa})
-    gerente_vizinha.pedir("POST", "/entrar", entrada | {"empresa": vizinha})
-    print(f"2. {eu['nome']} entrou como {eu['papel']}.")
+    ana, vizinha, bia = Pessoa(), Pessoa(), Pessoa()
+    eu = ana.pedir("POST", "/demonstracao", {"papel": "gerente"})
+    empresa = eu["empresa"]["apelido"]
+    outra = vizinha.pedir("POST", "/demonstracao", {"papel": "gerente"})["empresa"]["apelido"]
+    print(f"1. Dois visitantes entraram sem cadastro, cada um na sua cópia: {empresa} e {outra}.")
+    print(
+        f"2. O primeiro é {eu['nome']}, {eu['papel']}. A cópia some em {eu['empresa']['vence_em']}."
+    )
 
     nova = {"nome": "Bia", "email": "bia@exemplo.com", "papel": "vendedor", "senha": senha}
     id_da_bia = ana.pedir("POST", "/usuarios", nova, espera=201)["id"]
@@ -215,22 +189,30 @@ def main() -> None:
 
     pedido = _vender(ana, bia, escola, lapis)
 
-    if gerente_vizinha.pedir("GET", "/produtos")["total"]:
-        raise SystemExit("FALHOU: a outra empresa viu os produtos.")
-    gerente_vizinha.pedir("GET", f"/produtos/{lapis['id']}", espera=404)
-    gerente_vizinha.pedir("GET", f"/pedidos/{pedido['id']}", espera=404)
-    print("16. Para a gerente da outra empresa, nada disso existe.")
+    if vizinha.pedir("GET", "/pedidos")["total"] != pedido["numero"] - 1:
+        raise SystemExit("FALHOU: a outra cópia mudou junto.")
+    vizinha.pedir("GET", f"/produtos/{lapis['id']}", espera=404)
+    vizinha.pedir("GET", f"/pedidos/{pedido['id']}", espera=404)
+    print("16. Na cópia do outro visitante, nada disso aconteceu.")
 
     mudanca = {"papel": "estoque"}
-    recusa = gerente_vizinha.pedir("PATCH", f"/usuarios/{id_da_bia}", mudanca, espera=404)
-    print(f"17. A gerente da outra empresa tentou mudar a Bia: {recusa['detail']}")
+    recusa = vizinha.pedir("PATCH", f"/usuarios/{id_da_bia}", mudanca, espera=404)
+    print(f"17. O outro visitante tentou mudar a Bia: {recusa['detail']}")
 
     ana.pedir("PATCH", f"/usuarios/{id_da_bia}", mudanca)
     ana.pedir("PATCH", f"/usuarios/{id_da_bia}", {"ativo": False})
     bia.pedir("GET", "/eu", espera=401)
     print("18. Ana mudou o perfil da Bia e depois desativou. A sessão da Bia caiu na hora.")
 
-    print("19. O que ficou no histórico:")
+    vizinha.pedir("POST", "/demonstracao", {"papel": "estoque"})
+    recusa = vizinha.pedir("GET", "/historico", espera=403)
+    print(f"19. O outro visitante virou estoque e pediu o histórico: {recusa['detail']}")
+    nova = vizinha.pedir("POST", "/demonstracao/recomecar")
+    if nova["empresa"]["apelido"] == outra or nova["papel"] != "estoque":
+        raise SystemExit("FALHOU: recomeçar não trocou a cópia.")
+    print(f"20. Ele recomeçou e ganhou outra cópia: {nova['empresa']['apelido']}.")
+
+    print("21. O que ficou no histórico:")
     for evento in reversed(ana.pedir("GET", "/historico")):
         quem = evento["quem"] or "Sistema"
         print(f"   {quem} {evento['acao']} {evento['alvo']}: {evento['depois']}")

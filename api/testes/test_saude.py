@@ -21,7 +21,7 @@ def test_avisa_quando_o_banco_esta_fora() -> None:
         resposta = cliente.get("/api/saude")
 
     assert resposta.status_code == 503
-    assert resposta.json() == {"banco": "fora", "hora_do_banco": None}
+    assert resposta.json() == {"banco": "fora", "hora_do_banco": None, "versao": "local"}
 
 
 def test_reconecta_depois_que_o_banco_derruba_a_conexao(dono: Engine) -> None:

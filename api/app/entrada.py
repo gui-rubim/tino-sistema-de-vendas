@@ -12,13 +12,16 @@ from sqlalchemy.orm import Session
 from app.acesso import COOKIE, EMPRESA_VALE, Logado, hash_do_token, transacoes
 from app.banco import informar_empresa
 from app.campos import Apelido, Email, Erro
-from app.modelos import Empresa, Papel, Sessao, TentativaDeEntrada, Usuario
+from app.modelos import ChaveUsada, Empresa, Papel, Sessao, TentativaDeEntrada, Usuario
 from app.permissoes import PERMISSOES, Permissao
 from app.senhas import VagaParaSenha, senha_confere
 
 SESSAO_DURA = timedelta(hours=12)
 TENTATIVAS = 10
 JANELA = timedelta(minutes=15)
+MAIOR_JANELA = timedelta(hours=1)
+# Ninguém tenta de novo o mesmo clique uma semana depois.
+CHAVE_DURA = timedelta(days=7)
 
 rotas = APIRouter(tags=["acesso"])
 
@@ -33,6 +36,8 @@ class EmpresaAtual(BaseModel):
     nome: str
     apelido: str
     demonstracao: bool
+    # Quando a cópia da demonstração some. Vazio em empresa de verdade.
+    vence_em: datetime | None
 
 
 class Eu(BaseModel):
@@ -43,7 +48,7 @@ class Eu(BaseModel):
     empresa: EmpresaAtual
 
 
-def _descrever(usuario: Usuario, empresa: Empresa) -> Eu:
+def descrever(usuario: Usuario, empresa: Empresa) -> Eu:
     return Eu(
         nome=usuario.nome,
         email=usuario.email,
@@ -53,9 +58,9 @@ def _descrever(usuario: Usuario, empresa: Empresa) -> Eu:
     )
 
 
-def _contar_tentativa(db: Session, conta: bytes) -> int:
+def contar_tentativa(db: Session, conta: bytes, janela: timedelta) -> int:
     """Soma em um comando só, para tentativas ao mesmo tempo não passarem do limite."""
-    recomecar = TentativaDeEntrada.desde < func.now() - JANELA
+    recomecar = TentativaDeEntrada.desde < func.now() - janela
     return db.execute(
         insert(TentativaDeEntrada)
         .values(conta_hash=conta, quantidade=1, desde=func.now())
@@ -70,6 +75,27 @@ def _contar_tentativa(db: Session, conta: bytes) -> int:
     ).scalar_one()
 
 
+def abrir_sessao(db: Session, response: Response, usuario: Usuario, ate: datetime) -> None:
+    token = secrets.token_urlsafe(32)
+    db.add(
+        Sessao(
+            token_hash=hash_do_token(token),
+            empresa_id=usuario.empresa_id,
+            usuario_id=usuario.id,
+            vence_em=ate,
+        )
+    )
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=int((ate - datetime.now(UTC)).total_seconds()),
+        path="/api",
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+
+
 @rotas.post("/entrar", responses={401: {"model": Erro}, 429: {"model": Erro}})
 def entrar(dados: Entrada, request: Request, response: Response, _: VagaParaSenha) -> Eu:
     transacao = transacoes(request)
@@ -77,7 +103,7 @@ def entrar(dados: Entrada, request: Request, response: Response, _: VagaParaSenh
 
     # Gravada antes de conferir a senha: se fosse na mesma transação, o erro desfaria a conta.
     with transacao.begin() as db:
-        if _contar_tentativa(db, conta) > TENTATIVAS:
+        if contar_tentativa(db, conta, JANELA) > TENTATIVAS:
             raise HTTPException(429, "Muitas tentativas. Espere 15 minutos e tente de novo.")
 
     usuario = None
@@ -92,34 +118,19 @@ def entrar(dados: Entrada, request: Request, response: Response, _: VagaParaSenh
     if not (confere and usuario and empresa):
         raise HTTPException(401, "Empresa, e-mail ou senha incorretos.")
 
-    token = secrets.token_urlsafe(32)
     with transacao.begin() as db:
         db.execute(delete(Sessao).where(Sessao.vence_em < func.now()))
         db.execute(
             delete(TentativaDeEntrada).where(
                 (TentativaDeEntrada.conta_hash == conta)
-                | (TentativaDeEntrada.desde < func.now() - JANELA)
+                | (TentativaDeEntrada.desde < func.now() - MAIOR_JANELA)
             )
         )
-        db.add(
-            Sessao(
-                token_hash=hash_do_token(token),
-                empresa_id=empresa.id,
-                usuario_id=usuario.id,
-                vence_em=datetime.now(UTC) + SESSAO_DURA,
-            )
-        )
-
-    response.set_cookie(
-        COOKIE,
-        token,
-        max_age=int(SESSAO_DURA.total_seconds()),
-        path="/api",
-        secure=True,
-        httponly=True,
-        samesite="strict",
-    )
-    return _descrever(usuario, empresa)
+        # Só alcança as chaves da própria empresa, como toda busca (ver migracoes/rls.py).
+        informar_empresa(db, empresa.id)
+        db.execute(delete(ChaveUsada).where(ChaveUsada.criada_em < func.now() - CHAVE_DURA))
+        abrir_sessao(db, response, usuario, datetime.now(UTC) + SESSAO_DURA)
+    return descrever(usuario, empresa)
 
 
 @rotas.post("/sair", status_code=204)
@@ -133,4 +144,4 @@ def sair(request: Request, response: Response) -> None:
 @rotas.get("/eu", responses={401: {"model": Erro}})
 def ver_eu(acesso: Logado) -> Eu:
     """Quem está logado e o que pode fazer. O site usa para esconder o que não é permitido."""
-    return _descrever(acesso.usuario, acesso.empresa)
+    return descrever(acesso.usuario, acesso.empresa)

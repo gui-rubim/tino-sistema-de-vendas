@@ -13,11 +13,51 @@ export interface paths {
         };
         /**
          * Ver Saude
-         * @description Diz se a API está no ar e se o banco responde.
+         * @description Diz se a API está no ar, em que versão, e se o banco responde.
          */
         get: operations["ver_saude_api_saude_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demonstracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar
+         * @description Entra sem cadastro no perfil escolhido. Quem já tem uma cópia só troca de perfil nela.
+         */
+        post: operations["entrar_api_demonstracao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demonstracao/recomecar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recomecar
+         * @description Troca a cópia por uma nova, no mesmo perfil. A antiga deixa de valer na hora.
+         */
+        post: operations["recomecar_api_demonstracao_recomecar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -666,6 +706,8 @@ export interface components {
             apelido: string;
             /** Demonstracao */
             demonstracao: boolean;
+            /** Vence Em */
+            vence_em: string | null;
         };
         /** Entrada */
         Entrada: {
@@ -1112,6 +1154,8 @@ export interface components {
             banco: "ok" | "fora";
             /** Hora Do Banco */
             hora_do_banco: string | null;
+            /** Versao */
+            versao: string;
         };
         /**
          * Situacao
@@ -1202,6 +1246,10 @@ export interface components {
             /** Versao */
             versao: number;
         };
+        /** Visita */
+        Visita: {
+            papel: components["schemas"]["Papel"];
+        };
     };
     responses: never;
     parameters: never;
@@ -1236,6 +1284,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Saude"];
+                };
+            };
+        };
+    };
+    entrar_api_demonstracao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Visita"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Eu"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    recomecar_api_demonstracao_recomecar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Eu"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
                 };
             };
         };

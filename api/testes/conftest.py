@@ -130,7 +130,14 @@ def dono(_banco_pronto: None) -> Iterator[Engine]:
 
 @pytest.fixture(scope="session")
 def app(_banco_pronto: None) -> Iterator[FastAPI]:
-    app = criar_app(Config(endereco_do_site="https://site.exemplo"))
+    # Sem limite de cópias, que atrapalharia os outros testes. Ele tem os testes dele.
+    app = criar_app(
+        Config(
+            endereco_do_site="https://site.exemplo",
+            copias_por_hora=1_000_000,
+            copias_ao_mesmo_tempo=1_000_000,
+        )
+    )
     yield app
     app.state.engine.dispose()
 

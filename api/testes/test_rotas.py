@@ -4,6 +4,7 @@ Rota nova entra aqui sozinha. Se ela precisar de algo que o teste não conhece, 
 """
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple
 from uuid import uuid4
 
@@ -18,7 +19,7 @@ from app.acesso import Exigir
 from app.main import criar_app
 from app.modelos import Papel, StatusDoPedido
 from app.permissoes import PERMISSOES, Permissao
-from testes.conftest import EmpresaDeTeste, navegador, nova_chave
+from testes.conftest import CriarEmpresa, EmpresaDeTeste, navegador, nova_chave
 
 LIVRE = "livre"
 SO_ENTRAR = "só entrar"
@@ -30,6 +31,9 @@ EXIGE: dict[tuple[str, str], Permissao | str] = {
     ("POST", "/api/entrar"): LIVRE,
     ("POST", "/api/sair"): LIVRE,
     ("GET", "/api/eu"): SO_ENTRAR,
+    # Abre a cópia do visitante. Recomeçar só vale em demonstração (test_demonstracao.py).
+    ("POST", "/api/demonstracao"): LIVRE,
+    ("POST", "/api/demonstracao/recomecar"): SO_ENTRAR,
     ("GET", "/api/usuarios"): Permissao.HISTORICO_E_USUARIOS,
     ("POST", "/api/usuarios"): Permissao.HISTORICO_E_USUARIOS,
     ("PATCH", "/api/usuarios/{usuario_id}"): Permissao.HISTORICO_E_USUARIOS,
@@ -93,6 +97,7 @@ CORPOS: dict[tuple[str, str], dict[str, Any]] = {
     ("PATCH", "/api/clientes/{cliente_id}"): {"nome": "Mudado"},
     ("PUT", "/api/clientes/{cliente_id}/precos/{produto_id}"): {"preco": "7.00"},
     ("POST", "/api/contas/{conta_id}/pagar"): {},
+    ("POST", "/api/demonstracao/recomecar"): {},
 }
 
 
@@ -149,6 +154,13 @@ def _rotas() -> Iterator[Rota]:
 
 ROTAS = sorted(_rotas(), key=lambda rota: rota[:2])
 COM_ENTRADA = [rota for rota in ROTAS if rota.exige]
+
+
+@pytest.fixture
+def empresa(rota: Rota, nova_empresa: CriarEmpresa) -> EmpresaDeTeste:
+    """Uma empresa de verdade, menos para as rotas que só existem na demonstração."""
+    demonstracao = rota.caminho.startswith("/api/demonstracao")
+    return nova_empresa(vence_em=datetime.now(UTC) + timedelta(hours=1) if demonstracao else None)
 
 
 def _chamar(cliente: TestClient, rota: Rota, ids: dict[str, Any], corpo: Any) -> Response:

@@ -25,6 +25,8 @@ COOKIE = "tino_sessao"
 # Segura a linha contra outra mudança, mas não contra quem só aponta para ela. Com a trava mais
 # forte, gravar a conta de um cliente esperaria a aprovação de outro pedido dele, e vice-versa.
 TRAVA: ForUpdateParameter = {"key_share": True}
+# Uma visita não passa nem perto disto. Existe para um programa não encher o banco.
+MUDANCAS_NA_DEMONSTRACAO = 300
 EMPRESA_VALE = or_(Empresa.vence_em.is_(None), Empresa.vence_em > func.now())
 
 
@@ -73,7 +75,16 @@ class Acesso:
         antes: dict[str, Any] | None = None,
         depois: dict[str, Any] | None = None,
     ) -> None:
-        """Grava no histórico, na mesma transação da mudança: ou ficam os dois, ou nenhum."""
+        """Grava no histórico, na mesma transação da mudança: ou ficam os dois, ou nenhum.
+
+        Toda mudança passa por aqui, então é aqui que a demonstração para de crescer.
+        """
+        if self.empresa.demonstracao:
+            mudancas = self.db.scalar(select(func.count()).select_from(Evento)) or 0
+            if mudancas >= MUDANCAS_NA_DEMONSTRACAO:
+                raise HTTPException(
+                    429, "Esta demonstração chegou ao limite de mudanças. Recomece para continuar."
+                )
         self.db.add(
             Evento(
                 empresa_id=self.empresa.id,
@@ -97,7 +108,7 @@ def hash_do_token(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
-def _ler_sessao(db: Session, token: str | None) -> Acesso | None:
+def ler_sessao(db: Session, token: str | None) -> Acesso | None:
     if not token:
         return None
     achado = db.execute(
@@ -124,7 +135,7 @@ class Exigir:
 
     def __call__(self, request: Request) -> Iterator[Acesso]:
         with transacoes(request).begin() as db:
-            acesso = _ler_sessao(db, request.cookies.get(COOKIE))
+            acesso = ler_sessao(db, request.cookies.get(COOKIE))
             if acesso is None:
                 raise HTTPException(401, "Entre para continuar.")
             if self.permissao and not acesso.pode(self.permissao):
