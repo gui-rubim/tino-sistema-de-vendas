@@ -48,7 +48,8 @@ class Acesso:
             populate_existing=travar,
         )
         if achado is None:
-            raise HTTPException(404, f"{nome} não encontrado.")
+            fim = "a" if nome in ("Conta", "Mensagem") else "o"
+            raise HTTPException(404, f"{nome} não encontrad{fim}.")
         return achado
 
     def mudar(self, alvo: Usuario | Produto | Cliente, nome: str, dados: BaseModel) -> bool:

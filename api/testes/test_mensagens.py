@@ -689,3 +689,10 @@ def test_erro_do_banco_nao_mostra_a_mensagem_do_cliente(
             )
 
     assert "Seu Zé" not in str(falha.value)
+
+
+def test_o_que_nao_existe_e_dito_sem_erro_de_portugues(empresa: EmpresaDeTeste) -> None:
+    cliente, ninguem = empresa.cliente(), uuid4()
+
+    assert cliente.get(f"/api/mensagens/{ninguem}").json()["detail"] == "Mensagem não encontrada."
+    assert cliente.get(f"/api/pedidos/{ninguem}").json()["detail"] == "Pedido não encontrado."
