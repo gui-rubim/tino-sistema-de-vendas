@@ -309,6 +309,862 @@
         }
       }
     },
+    "/api/mensagens": {
+      "post": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Receber",
+        "description": "Guarda a mensagem e põe na fila da IA. A leitura aparece depois, na mesma mensagem.",
+        "operationId": "receber_api_mensagens_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "description": "Uma por clique. Repetir a mesma devolve a primeira resposta.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Uma por clique. Repetir a mesma devolve a primeira resposta."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensagemNova"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemVista"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Listar",
+        "description": "A caixa de entrada, da mais nova para a mais antiga. A busca é por cliente.",
+        "operationId": "listar_api_mensagens_get",
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Busca"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Pagina"
+            }
+          },
+          {
+            "name": "por_pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Por Pagina"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pagina_MensagemNaLista_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mensagens/pdf": {
+      "post": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Receber Pdf",
+        "description": "O texto é tirado sem IA e segue o mesmo caminho. O arquivo não é guardado.",
+        "operationId": "receber_pdf_api_mensagens_pdf_post",
+        "parameters": [
+          {
+            "name": "cliente_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cliente Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "description": "Uma por clique. Repetir a mesma devolve a primeira resposta.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Uma por clique. Repetir a mesma devolve a primeira resposta."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Arquivo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemVista"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mensagens/exemplos": {
+      "get": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Listar Exemplos",
+        "description": "Mensagens prontas para testar. Só aparecem para quem tem os clientes de exemplo.",
+        "operationId": "listar_exemplos_api_mensagens_exemplos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Exemplo"
+                  },
+                  "title": "Response Listar Exemplos Api Mensagens Exemplos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Receber Exemplo",
+        "description": "Tenta a IA de verdade. Sem cota, usa a leitura gravada e avisa em `gravada`.",
+        "operationId": "receber_exemplo_api_mensagens_exemplos_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "description": "Uma por clique. Repetir a mesma devolve a primeira resposta.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Uma por clique. Repetir a mesma devolve a primeira resposta."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExemploEscolhido"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemVista"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mensagens/{mensagem_id}": {
+      "get": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Ver",
+        "operationId": "ver_api_mensagens__mensagem_id__get",
+        "parameters": [
+          {
+            "name": "mensagem_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mensagem Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemVista"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mensagens/{mensagem_id}/ler": {
+      "post": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Ler De Novo",
+        "description": "Pede outra leitura. O que já foi respondido por uma pessoa fica como está.",
+        "operationId": "ler_de_novo_api_mensagens__mensagem_id__ler_post",
+        "parameters": [
+          {
+            "name": "mensagem_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mensagem Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemVista"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mensagens/{mensagem_id}/respostas": {
+      "post": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Responder",
+        "description": "Resolve uma ou mais dúvidas de uma vez. Serve também para corrigir o que veio errado.",
+        "operationId": "responder_api_mensagens__mensagem_id__respostas_post",
+        "parameters": [
+          {
+            "name": "mensagem_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mensagem Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Respostas"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemVista"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mensagens/{mensagem_id}/pedido": {
+      "post": {
+        "tags": [
+          "mensagens"
+        ],
+        "summary": "Criar Pedido",
+        "description": "Cria o rascunho quando não há mais dúvida. Daqui em diante é um pedido como os outros.",
+        "operationId": "criar_pedido_api_mensagens__mensagem_id__pedido_post",
+        "parameters": [
+          {
+            "name": "mensagem_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mensagem Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "description": "Uma por clique. Repetir a mesma devolve a primeira resposta.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Uma por clique. Repetir a mesma devolve a primeira resposta."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDoRascunho"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoVisto"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pedidos": {
       "get": {
         "tags": [
@@ -2139,6 +2995,160 @@
         }
       }
     },
+    "/api/clientes/{cliente_id}/apelidos": {
+      "get": {
+        "tags": [
+          "apelidos"
+        ],
+        "summary": "Listar",
+        "operationId": "listar_api_clientes__cliente_id__apelidos_get",
+        "parameters": [
+          {
+            "name": "cliente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cliente Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApelidoVisto"
+                  },
+                  "title": "Response Listar Api Clientes  Cliente Id  Apelidos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clientes/{cliente_id}/apelidos/{apelido_id}": {
+      "delete": {
+        "tags": [
+          "apelidos"
+        ],
+        "summary": "Apagar",
+        "description": "O sistema volta a perguntar na próxima mensagem.",
+        "operationId": "apagar_api_clientes__cliente_id__apelidos__apelido_id__delete",
+        "parameters": [
+          {
+            "name": "cliente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cliente Id"
+            }
+          },
+          {
+            "name": "apelido_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Apelido Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/produtos": {
       "get": {
         "tags": [
@@ -3004,6 +4014,18 @@
   },
   "components": {
     "schemas": {
+      "AchadoPor": {
+        "type": "string",
+        "enum": [
+          "codigo",
+          "apelido",
+          "nome",
+          "pedido_anterior",
+          "pessoa"
+        ],
+        "title": "AchadoPor",
+        "description": "Como o sistema chegou no produto. A tela mostra, para a pessoa saber no que confiar."
+      },
       "Ajuste": {
         "properties": {
           "quantidade": {
@@ -3031,6 +4053,47 @@
           "motivo"
         ],
         "title": "Ajuste"
+      },
+      "ApelidoVisto": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "produto_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Produto Id"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "produto": {
+            "type": "string",
+            "title": "Produto"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texto",
+          "produto_id",
+          "codigo",
+          "produto",
+          "criado_em"
+        ],
+        "title": "ApelidoVisto"
       },
       "ClienteMudado": {
         "properties": {
@@ -3370,6 +4433,36 @@
         ],
         "title": "DadosDoPedido"
       },
+      "DadosDoRascunho": {
+        "properties": {
+          "entrega": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entrega",
+            "description": "Sem ela, vale a que foi lida na mensagem."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DadosDoRascunho"
+      },
+      "Duvida": {
+        "type": "string",
+        "enum": [
+          "produto",
+          "quantidade",
+          "medida",
+          "confirmar"
+        ],
+        "title": "Duvida"
+      },
       "EmEmbalagens": {
         "properties": {
           "embalagens": {
@@ -3603,6 +4696,60 @@
         ],
         "title": "EventoVisto"
       },
+      "Exemplo": {
+        "properties": {
+          "exemplo": {
+            "type": "string",
+            "title": "Exemplo"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "cliente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cliente Id"
+          },
+          "cliente": {
+            "type": "string",
+            "title": "Cliente"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDaMensagem"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exemplo",
+          "titulo",
+          "cliente_id",
+          "cliente",
+          "origem",
+          "texto"
+        ],
+        "title": "Exemplo"
+      },
+      "ExemploEscolhido": {
+        "properties": {
+          "exemplo": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Exemplo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exemplo"
+        ],
+        "title": "ExemploEscolhido"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3615,6 +4762,127 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ItemDaMensagemVisto": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "trecho": {
+            "type": "string",
+            "title": "Trecho"
+          },
+          "produto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProdutoDaVenda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "achado_por": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AchadoPor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade"
+          },
+          "medida": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Medida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unidades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidades",
+            "description": "A quantidade em unidades, quando já dá para saber."
+          },
+          "preco_citado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco Citado"
+          },
+          "preco_diferente": {
+            "type": "boolean",
+            "title": "Preco Diferente",
+            "description": "O cliente citou um preço que não é o do sistema."
+          },
+          "duvidas": {
+            "items": {
+              "$ref": "#/components/schemas/Duvida"
+            },
+            "type": "array",
+            "title": "Duvidas"
+          },
+          "opcoes": {
+            "items": {
+              "$ref": "#/components/schemas/ProdutoDaVenda"
+            },
+            "type": "array",
+            "title": "Opcoes"
+          },
+          "ignorado": {
+            "type": "boolean",
+            "title": "Ignorado"
+          },
+          "respondido": {
+            "type": "boolean",
+            "title": "Respondido"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trecho",
+          "produto",
+          "achado_por",
+          "quantidade",
+          "medida",
+          "unidades",
+          "preco_citado",
+          "preco_diferente",
+          "duvidas",
+          "opcoes",
+          "ignorado",
+          "respondido"
+        ],
+        "title": "ItemDaMensagemVisto"
       },
       "ItemNovo": {
         "properties": {
@@ -3710,6 +4978,95 @@
         ],
         "title": "ItemVisto"
       },
+      "LeituraVista": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StatusDaLeitura"
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erro"
+          },
+          "gravada": {
+            "type": "boolean",
+            "title": "Gravada",
+            "description": "Usou a resposta salva do exemplo, e não uma de agora."
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "entrega_pedida": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entrega Pedida",
+            "description": "Como o cliente escreveu."
+          },
+          "entrega": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entrega"
+          },
+          "observacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacao"
+          },
+          "descartados": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Descartados",
+            "description": "O que a IA devolveu e não está na mensagem."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "erro",
+          "gravada",
+          "modelo",
+          "entrega_pedida",
+          "entrega",
+          "observacao",
+          "descartados"
+        ],
+        "title": "LeituraVista"
+      },
       "Medida": {
         "type": "string",
         "enum": [
@@ -3717,6 +5074,178 @@
           "embalagem"
         ],
         "title": "Medida"
+      },
+      "MensagemNaLista": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "cliente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cliente Id"
+          },
+          "cliente": {
+            "type": "string",
+            "title": "Cliente"
+          },
+          "comeco": {
+            "type": "string",
+            "title": "Comeco"
+          },
+          "recebida_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recebida Em"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusDaLeitura"
+          },
+          "duvidas": {
+            "type": "integer",
+            "title": "Duvidas",
+            "description": "Quantos itens esperam resposta."
+          },
+          "pedido_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pedido Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cliente_id",
+          "cliente",
+          "comeco",
+          "recebida_em",
+          "status",
+          "duvidas",
+          "pedido_id"
+        ],
+        "title": "MensagemNaLista"
+      },
+      "MensagemNova": {
+        "properties": {
+          "cliente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cliente Id"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Texto"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cliente_id",
+          "texto"
+        ],
+        "title": "MensagemNova"
+      },
+      "MensagemVista": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "cliente_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cliente Id"
+          },
+          "cliente": {
+            "type": "string",
+            "title": "Cliente"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDaMensagem"
+          },
+          "exemplo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exemplo"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "recebida_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recebida Em"
+          },
+          "repetida_de": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetida De",
+            "description": "A mesma mensagem, deste cliente, já hoje."
+          },
+          "leitura": {
+            "$ref": "#/components/schemas/LeituraVista"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDaMensagemVisto"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "pedido_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pedido Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cliente_id",
+          "cliente",
+          "origem",
+          "exemplo",
+          "texto",
+          "recebida_em",
+          "repetida_de",
+          "leitura",
+          "itens",
+          "pedido_id"
+        ],
+        "title": "MensagemVista"
       },
       "MovimentacaoVista": {
         "properties": {
@@ -3784,6 +5313,14 @@
         ],
         "title": "MovimentacaoVista"
       },
+      "OrigemDaMensagem": {
+        "type": "string",
+        "enum": [
+          "texto",
+          "pdf"
+        ],
+        "title": "OrigemDaMensagem"
+      },
       "Pagina_ClienteVisto_": {
         "properties": {
           "itens": {
@@ -3825,6 +5362,27 @@
           "total"
         ],
         "title": "Pagina[ContaVista]"
+      },
+      "Pagina_MensagemNaLista_": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/MensagemNaLista"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "itens",
+          "total"
+        ],
+        "title": "Pagina[MensagemNaLista]"
       },
       "Pagina_PedidoNaLista_": {
         "properties": {
@@ -4181,6 +5739,19 @@
             ],
             "title": "Quem Criou"
           },
+          "mensagem_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensagem Id",
+            "description": "Vazio quando foi montado à mão."
+          },
           "aprovado_em": {
             "anyOf": [
               {
@@ -4222,6 +5793,7 @@
           "motivos_da_liberacao",
           "versao",
           "quem_criou",
+          "mensagem_id",
           "aprovado_em",
           "entregue_em"
         ],
@@ -4304,6 +5876,57 @@
           "proprio"
         ],
         "title": "PrecoVisto"
+      },
+      "ProdutoDaVenda": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "embalagem": {
+            "type": "string",
+            "title": "Embalagem"
+          },
+          "unidades_por_embalagem": {
+            "type": "integer",
+            "title": "Unidades Por Embalagem"
+          },
+          "preco": {
+            "type": "string",
+            "title": "Preco",
+            "description": "O que vale para este cliente, por unidade."
+          },
+          "disponivel": {
+            "type": "integer",
+            "title": "Disponivel",
+            "description": "Em unidades."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "codigo",
+          "nome",
+          "unidade",
+          "embalagem",
+          "unidades_por_embalagem",
+          "preco",
+          "disponivel"
+        ],
+        "title": "ProdutoDaVenda"
       },
       "ProdutoMudado": {
         "properties": {
@@ -4595,6 +6218,81 @@
         ],
         "title": "ProdutoVisto"
       },
+      "RespostaDoItem": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "ignorar": {
+            "type": "boolean",
+            "title": "Ignorar",
+            "default": false
+          },
+          "produto_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Produto Id"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade"
+          },
+          "medida": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Medida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_id"
+        ],
+        "title": "RespostaDoItem",
+        "description": "Só com o id, confirma o item como está. Cada campo enviado resolve a dúvida dele."
+      },
+      "Respostas": {
+        "properties": {
+          "respostas": {
+            "items": {
+              "$ref": "#/components/schemas/RespostaDoItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Respostas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "respostas"
+        ],
+        "title": "Respostas"
+      },
       "Saude": {
         "properties": {
           "banco": {
@@ -4656,6 +6354,15 @@
           "valor"
         ],
         "title": "Soma"
+      },
+      "StatusDaLeitura": {
+        "type": "string",
+        "enum": [
+          "na_fila",
+          "pronta",
+          "falhou"
+        ],
+        "title": "StatusDaLeitura"
       },
       "StatusDoPedido": {
         "type": "string",

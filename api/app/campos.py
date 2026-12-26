@@ -13,7 +13,7 @@ def _sem_caractere_de_controle(texto: str) -> str:
     return texto
 
 
-def _com_linhas(texto: str) -> str:
+def com_linhas(texto: str) -> str:
     _sem_caractere_de_controle(texto.translate({ord(letra): " " for letra in "\r\n\t"}))
     return texto
 
@@ -62,7 +62,7 @@ NomeDaMedida = Annotated[
 ]
 TextoCurto = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120), _Limpo]
 TextoLongo = Annotated[
-    str, StringConstraints(strip_whitespace=True, max_length=1000), AfterValidator(_com_linhas)
+    str, StringConstraints(strip_whitespace=True, max_length=1000), AfterValidator(com_linhas)
 ]
 Dinheiro = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2), _Centavos]
 Porcentagem = Annotated[Decimal, Field(ge=0, le=100, decimal_places=2), _Centavos]

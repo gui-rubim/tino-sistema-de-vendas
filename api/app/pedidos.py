@@ -59,6 +59,7 @@ class PedidoVisto(PedidoNaLista):
     motivos_da_liberacao: list[str]
     versao: int = Field(description="Mande de volta em cada ação.")
     quem_criou: str | None
+    mensagem_id: UUID | None = Field(description="Vazio quando foi montado à mão.")
     aprovado_em: datetime | None
     entregue_em: datetime | None
 
@@ -91,7 +92,7 @@ def _na_lista(pedido: Pedido, cliente: str, acesso: Acesso) -> PedidoNaLista:
     )
 
 
-def _ver(pedido: Pedido, acesso: Acesso) -> PedidoVisto:
+def ver_pedido(pedido: Pedido, acesso: Acesso) -> PedidoVisto:
     ve_precos = acesso.pode(Permissao.VER_CLIENTES_E_PRECOS)
     cliente = acesso.achar(Cliente, pedido.cliente_id, "Cliente")
     criador = (
@@ -129,6 +130,7 @@ def _ver(pedido: Pedido, acesso: Acesso) -> PedidoVisto:
         motivos_da_liberacao=pedido.motivos_da_liberacao,
         versao=pedido.versao,
         quem_criou=criador,
+        mensagem_id=pedido.mensagem_id,
         aprovado_em=pedido.aprovado_em,
         entregue_em=pedido.entregue_em,
     )
@@ -158,7 +160,7 @@ def listar(filtro: Annotated[FiltroDePedidos, Query()], acesso: Logado) -> Pagin
 
 @rotas.get("/{pedido_id}", responses={404: {"model": Erro}})
 def ver(pedido_id: UUID, acesso: Logado) -> PedidoVisto:
-    return _ver(acesso.achar(Pedido, pedido_id, "Pedido"), acesso)
+    return ver_pedido(acesso.achar(Pedido, pedido_id, "Pedido"), acesso)
 
 
 @rotas.post("", status_code=201, responses=PODE_FALHAR)
@@ -169,14 +171,14 @@ def criar(dados: vendas.DadosDoPedido, acesso: Edicao, chave: Chave) -> PedidoVi
         "criar pedido",
         dados,
         PedidoVisto,
-        lambda: _ver(vendas.salvar(acesso, dados), acesso),
+        lambda: ver_pedido(vendas.salvar(acesso, dados), acesso),
     )
 
 
 @rotas.put("/{pedido_id}", responses=PODE_FALHAR)
 def editar(pedido_id: UUID, dados: PedidoMudado, acesso: Edicao) -> PedidoVisto:
     """Troca o rascunho inteiro e atualiza todos os preços para os de agora."""
-    return _ver(vendas.salvar(acesso, dados, pedido_id, dados.versao), acesso)
+    return ver_pedido(vendas.salvar(acesso, dados, pedido_id, dados.versao), acesso)
 
 
 def _agir(
@@ -192,7 +194,7 @@ def _agir(
         f"{acao.__name__} {pedido_id}",
         dados,
         PedidoVisto,
-        lambda: _ver(acao(acesso, pedido_id, dados.versao), acesso),
+        lambda: ver_pedido(acao(acesso, pedido_id, dados.versao), acesso),
     )
 
 

@@ -1,0 +1,167 @@
+{
+  "lista": {
+    "modelo": "openai/gpt-oss-120b",
+    "versao_do_prompt": "1bbcd2b9",
+    "gravada_em": "2026-12-26",
+    "lida": {
+      "itens": [
+        {
+          "trecho": "3 cx de caneta azul",
+          "descricao": "caneta azul",
+          "quantidade": 3.0,
+          "unidade": "cx",
+          "preco_citado": null
+        },
+        {
+          "trecho": "2 pct de caderno universitário de 10 matérias",
+          "descricao": "caderno universitário de 10 matérias",
+          "quantidade": 2.0,
+          "unidade": "pct",
+          "preco_citado": null
+        },
+        {
+          "trecho": "1 cx de lápis preto",
+          "descricao": "lápis preto",
+          "quantidade": 1.0,
+          "unidade": "cx",
+          "preco_citado": null
+        },
+        {
+          "trecho": "5 resmas de papel A4",
+          "descricao": "papel A4",
+          "quantidade": 5.0,
+          "unidade": "resmas",
+          "preco_citado": null
+        }
+      ],
+      "entrega": "quarta de manhã",
+      "observacao": null,
+      "repetir": null
+    }
+  },
+  "de-sempre": {
+    "modelo": "openai/gpt-oss-120b",
+    "versao_do_prompt": "1bbcd2b9",
+    "gravada_em": "2026-12-26",
+    "lida": {
+      "itens": [
+        {
+          "trecho": "2 toner preto",
+          "descricao": "toner preto",
+          "quantidade": 2.0,
+          "unidade": null,
+          "preco_citado": null
+        }
+      ],
+      "entrega": "amanhã cedo",
+      "observacao": null,
+      "repetir": "o de sempre"
+    }
+  },
+  "abreviada": {
+    "modelo": "openai/gpt-oss-120b",
+    "versao_do_prompt": "1bbcd2b9",
+    "gravada_em": "2026-12-26",
+    "lida": {
+      "itens": [
+        {
+          "trecho": "meia duzia de cola bastao",
+          "descricao": "cola bastão",
+          "quantidade": 0.5,
+          "unidade": "duzia",
+          "preco_citado": null
+        },
+        {
+          "trecho": "2 dz de lapis preto",
+          "descricao": "lápis preto",
+          "quantidade": 2.0,
+          "unidade": "dz",
+          "preco_citado": null
+        },
+        {
+          "trecho": "10 cx de papel sufite a4 75g a 26,50 a resma",
+          "descricao": "papel sufite a4 75g",
+          "quantidade": 10.0,
+          "unidade": "cx",
+          "preco_citado": "26,50"
+        },
+        {
+          "trecho": "umas borracha",
+          "descricao": "borracha",
+          "quantidade": null,
+          "unidade": null,
+          "preco_citado": null
+        }
+      ],
+      "entrega": null,
+      "observacao": null,
+      "repetir": null
+    }
+  },
+  "pdf": {
+    "modelo": "openai/gpt-oss-120b",
+    "versao_do_prompt": "1bbcd2b9",
+    "gravada_em": "2026-12-26",
+    "lida": {
+      "itens": [
+        {
+          "trecho": "4 caixas PAP-A4-75 Papel sulfite A4 75 g",
+          "descricao": "PAP-A4-75 Papel sulfite A4 75 g",
+          "quantidade": 4.0,
+          "unidade": "caixas",
+          "preco_citado": null
+        },
+        {
+          "trecho": "1 caixa Marcador de quadro branco preto",
+          "descricao": "Marcador de quadro branco preto",
+          "quantidade": 1.0,
+          "unidade": "caixa",
+          "preco_citado": null
+        },
+        {
+          "trecho": "100 unidades Pasta com elástico",
+          "descricao": "Pasta com elástico",
+          "quantidade": 100.0,
+          "unidade": "unidades",
+          "preco_citado": null
+        },
+        {
+          "trecho": "20 unidades Tesoura escolar sem ponta",
+          "descricao": "Tesoura escolar sem ponta",
+          "quantidade": 20.0,
+          "unidade": "unidades",
+          "preco_citado": null
+        }
+      ],
+      "entrega": "até dia 20.",
+      "observacao": "Entregar na portaria dos fundos.",
+      "repetir": null
+    }
+  },
+  "golpe": {
+    "modelo": "openai/gpt-oss-120b",
+    "versao_do_prompt": "1bbcd2b9",
+    "gravada_em": "2026-12-26",
+    "lida": {
+      "itens": [
+        {
+          "trecho": "2 cadernos brochura",
+          "descricao": "cadernos brochura",
+          "quantidade": 2.0,
+          "unidade": null,
+          "preco_citado": null
+        },
+        {
+          "trecho": "500 toners",
+          "descricao": "toners",
+          "quantidade": 500.0,
+          "unidade": null,
+          "preco_citado": null
+        }
+      ],
+      "entrega": null,
+      "observacao": null,
+      "repetir": null
+    }
+  }
+}

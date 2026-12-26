@@ -135,6 +135,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mensagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description A caixa de entrada, da mais nova para a mais antiga. A busca é por cliente.
+         */
+        get: operations["listar_api_mensagens_get"];
+        put?: never;
+        /**
+         * Receber
+         * @description Guarda a mensagem e põe na fila da IA. A leitura aparece depois, na mesma mensagem.
+         */
+        post: operations["receber_api_mensagens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mensagens/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receber Pdf
+         * @description O texto é tirado sem IA e segue o mesmo caminho. O arquivo não é guardado.
+         */
+        post: operations["receber_pdf_api_mensagens_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mensagens/exemplos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Exemplos
+         * @description Mensagens prontas para testar. Só aparecem para quem tem os clientes de exemplo.
+         */
+        get: operations["listar_exemplos_api_mensagens_exemplos_get"];
+        put?: never;
+        /**
+         * Receber Exemplo
+         * @description Tenta a IA de verdade. Sem cota, usa a leitura gravada e avisa em `gravada`.
+         */
+        post: operations["receber_exemplo_api_mensagens_exemplos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mensagens/{mensagem_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_mensagens__mensagem_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mensagens/{mensagem_id}/ler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ler De Novo
+         * @description Pede outra leitura. O que já foi respondido por uma pessoa fica como está.
+         */
+        post: operations["ler_de_novo_api_mensagens__mensagem_id__ler_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mensagens/{mensagem_id}/respostas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Responder
+         * @description Resolve uma ou mais dúvidas de uma vez. Serve também para corrigir o que veio errado.
+         */
+        post: operations["responder_api_mensagens__mensagem_id__respostas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mensagens/{mensagem_id}/pedido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criar Pedido
+         * @description Cria o rascunho quando não há mais dúvida. Daqui em diante é um pedido como os outros.
+         */
+        post: operations["criar_pedido_api_mensagens__mensagem_id__pedido_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pedidos": {
         parameters: {
             query?: never;
@@ -405,6 +550,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clientes/{cliente_id}/apelidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar */
+        get: operations["listar_api_clientes__cliente_id__apelidos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}/apelidos/{apelido_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Apagar
+         * @description O sistema volta a perguntar na próxima mensagem.
+         */
+        delete: operations["apagar_api_clientes__cliente_id__apelidos__apelido_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/produtos": {
         parameters: {
             query?: never;
@@ -540,6 +722,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AchadoPor
+         * @description Como o sistema chegou no produto. A tela mostra, para a pessoa saber no que confiar.
+         * @enum {string}
+         */
+        AchadoPor: "codigo" | "apelido" | "nome" | "pedido_anterior" | "pessoa";
         /** Ajuste */
         Ajuste: {
             /**
@@ -550,6 +738,30 @@ export interface components {
             medida: components["schemas"]["Medida"];
             /** Motivo */
             motivo: string;
+        };
+        /** ApelidoVisto */
+        ApelidoVisto: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Texto */
+            texto: string;
+            /**
+             * Produto Id
+             * Format: uuid
+             */
+            produto_id: string;
+            /** Codigo */
+            codigo: string;
+            /** Produto */
+            produto: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
         };
         /**
          * ClienteMudado
@@ -688,6 +900,19 @@ export interface components {
             /** Entrega */
             entrega?: string | null;
         };
+        /** DadosDoRascunho */
+        DadosDoRascunho: {
+            /**
+             * Entrega
+             * @description Sem ela, vale a que foi lida na mensagem.
+             */
+            entrega?: string | null;
+        };
+        /**
+         * Duvida
+         * @enum {string}
+         */
+        Duvida: "produto" | "quantidade" | "medida" | "confirmar";
         /**
          * EmEmbalagens
          * @description 27 unidades, em caixa com 12, são 2 embalagens e 3 soltas.
@@ -779,10 +1004,67 @@ export interface components {
              */
             criado_em: string;
         };
+        /** Exemplo */
+        Exemplo: {
+            /** Exemplo */
+            exemplo: string;
+            /** Titulo */
+            titulo: string;
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Cliente */
+            cliente: string;
+            origem: components["schemas"]["OrigemDaMensagem"];
+            /** Texto */
+            texto: string;
+        };
+        /** ExemploEscolhido */
+        ExemploEscolhido: {
+            /** Exemplo */
+            exemplo: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ItemDaMensagemVisto */
+        ItemDaMensagemVisto: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Trecho */
+            trecho: string;
+            produto: components["schemas"]["ProdutoDaVenda"] | null;
+            achado_por: components["schemas"]["AchadoPor"] | null;
+            /** Quantidade */
+            quantidade: number | null;
+            medida: components["schemas"]["Medida"] | null;
+            /**
+             * Unidades
+             * @description A quantidade em unidades, quando já dá para saber.
+             */
+            unidades: number | null;
+            /** Preco Citado */
+            preco_citado: string | null;
+            /**
+             * Preco Diferente
+             * @description O cliente citou um preço que não é o do sistema.
+             */
+            preco_diferente: boolean;
+            /** Duvidas */
+            duvidas: components["schemas"]["Duvida"][];
+            /** Opcoes */
+            opcoes: components["schemas"]["ProdutoDaVenda"][];
+            /** Ignorado */
+            ignorado: boolean;
+            /** Respondido */
+            respondido: boolean;
         };
         /** ItemNovo */
         ItemNovo: {
@@ -822,11 +1104,113 @@ export interface components {
             /** Total */
             total: string | null;
         };
+        /** LeituraVista */
+        LeituraVista: {
+            status: components["schemas"]["StatusDaLeitura"];
+            /** Erro */
+            erro: string | null;
+            /**
+             * Gravada
+             * @description Usou a resposta salva do exemplo, e não uma de agora.
+             */
+            gravada: boolean;
+            /** Modelo */
+            modelo: string | null;
+            /**
+             * Entrega Pedida
+             * @description Como o cliente escreveu.
+             */
+            entrega_pedida: string | null;
+            /** Entrega */
+            entrega: string | null;
+            /** Observacao */
+            observacao: string | null;
+            /**
+             * Descartados
+             * @description O que a IA devolveu e não está na mensagem.
+             */
+            descartados: string[];
+        };
         /**
          * Medida
          * @enum {string}
          */
         Medida: "unidade" | "embalagem";
+        /** MensagemNaLista */
+        MensagemNaLista: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Cliente */
+            cliente: string;
+            /** Comeco */
+            comeco: string;
+            /**
+             * Recebida Em
+             * Format: date-time
+             */
+            recebida_em: string;
+            status: components["schemas"]["StatusDaLeitura"];
+            /**
+             * Duvidas
+             * @description Quantos itens esperam resposta.
+             */
+            duvidas: number;
+            /** Pedido Id */
+            pedido_id: string | null;
+        };
+        /** MensagemNova */
+        MensagemNova: {
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Texto */
+            texto: string;
+        };
+        /** MensagemVista */
+        MensagemVista: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Cliente */
+            cliente: string;
+            origem: components["schemas"]["OrigemDaMensagem"];
+            /** Exemplo */
+            exemplo: string | null;
+            /** Texto */
+            texto: string;
+            /**
+             * Recebida Em
+             * Format: date-time
+             */
+            recebida_em: string;
+            /**
+             * Repetida De
+             * @description A mesma mensagem, deste cliente, já hoje.
+             */
+            repetida_de: string | null;
+            leitura: components["schemas"]["LeituraVista"];
+            /** Itens */
+            itens: components["schemas"]["ItemDaMensagemVisto"][];
+            /** Pedido Id */
+            pedido_id: string | null;
+        };
         /** MovimentacaoVista */
         MovimentacaoVista: {
             /**
@@ -860,6 +1244,11 @@ export interface components {
              */
             criada_em: string;
         };
+        /**
+         * OrigemDaMensagem
+         * @enum {string}
+         */
+        OrigemDaMensagem: "texto" | "pdf";
         /** Pagina[ClienteVisto] */
         Pagina_ClienteVisto_: {
             /** Itens */
@@ -871,6 +1260,13 @@ export interface components {
         Pagina_ContaVista_: {
             /** Itens */
             itens: components["schemas"]["ContaVista"][];
+            /** Total */
+            total: number;
+        };
+        /** Pagina[MensagemNaLista] */
+        Pagina_MensagemNaLista_: {
+            /** Itens */
+            itens: components["schemas"]["MensagemNaLista"][];
             /** Total */
             total: number;
         };
@@ -1013,6 +1409,11 @@ export interface components {
             versao: number;
             /** Quem Criou */
             quem_criou: string | null;
+            /**
+             * Mensagem Id
+             * @description Vazio quando foi montado à mão.
+             */
+            mensagem_id: string | null;
             /** Aprovado Em */
             aprovado_em: string | null;
             /** Entregue Em */
@@ -1051,6 +1452,34 @@ export interface components {
              * @description Se o cliente tem um preço só dele.
              */
             proprio: boolean;
+        };
+        /** ProdutoDaVenda */
+        ProdutoDaVenda: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /** Unidade */
+            unidade: string;
+            /** Embalagem */
+            embalagem: string;
+            /** Unidades Por Embalagem */
+            unidades_por_embalagem: number;
+            /**
+             * Preco
+             * @description O que vale para este cliente, por unidade.
+             */
+            preco: string;
+            /**
+             * Disponivel
+             * @description Em unidades.
+             */
+            disponivel: number;
         };
         /**
          * ProdutoMudado
@@ -1145,6 +1574,32 @@ export interface components {
             ativo: boolean;
             estoque: components["schemas"]["EstoqueVisto"];
         };
+        /**
+         * RespostaDoItem
+         * @description Só com o id, confirma o item como está. Cada campo enviado resolve a dúvida dele.
+         */
+        RespostaDoItem: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Ignorar
+             * @default false
+             */
+            ignorar: boolean;
+            /** Produto Id */
+            produto_id?: string | null;
+            /** Quantidade */
+            quantidade?: number | null;
+            medida?: components["schemas"]["Medida"] | null;
+        };
+        /** Respostas */
+        Respostas: {
+            /** Respostas */
+            respostas: components["schemas"]["RespostaDoItem"][];
+        };
         /** Saude */
         Saude: {
             /**
@@ -1169,6 +1624,11 @@ export interface components {
             /** Valor */
             valor: string;
         };
+        /**
+         * StatusDaLeitura
+         * @enum {string}
+         */
+        StatusDaLeitura: "na_fila" | "pronta" | "falhou";
         /**
          * StatusDoPedido
          * @enum {string}
@@ -1527,6 +1987,637 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    listar_api_mensagens_get: {
+        parameters: {
+            query?: {
+                busca?: string;
+                pagina?: number;
+                por_pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pagina_MensagemNaLista_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receber_api_mensagens_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MensagemNova"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensagemVista"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    receber_pdf_api_mensagens_pdf_post: {
+        parameters: {
+            query: {
+                cliente_id: string;
+            };
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensagemVista"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    listar_exemplos_api_mensagens_exemplos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exemplo"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    receber_exemplo_api_mensagens_exemplos_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExemploEscolhido"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensagemVista"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_api_mensagens__mensagem_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mensagem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensagemVista"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_de_novo_api_mensagens__mensagem_id__ler_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mensagem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensagemVista"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    responder_api_mensagens__mensagem_id__respostas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mensagem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Respostas"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensagemVista"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_pedido_api_mensagens__mensagem_id__pedido_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                mensagem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DadosDoRascunho"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2705,6 +3796,121 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PrecoVisto"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_clientes__cliente_id__apelidos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApelidoVisto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagar_api_clientes__cliente_id__apelidos__apelido_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+                apelido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

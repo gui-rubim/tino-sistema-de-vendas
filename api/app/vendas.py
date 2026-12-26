@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.acesso import Acesso
 from app.banco import HOJE, gravar_em_lote
 from app.campos import Porcentagem
-from app.embalagem import Medida, em_unidades
+from app.embalagem import MAIOR_QUANTIDADE, Medida, em_unidades
 from app.estoque import SemEstoque, mover
 from app.modelos import (
     Cliente,
@@ -54,7 +54,7 @@ class ItemNovo(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     produto_id: UUID
-    quantidade: int = Field(ge=1, le=1_000_000)
+    quantidade: int = Field(ge=1, le=MAIOR_QUANTIDADE)
     medida: Medida = Medida.UNIDADE
 
 
@@ -170,13 +170,22 @@ def _abrir(acesso: Acesso, pedido_id: UUID, versao: int, acao: str) -> Pedido:
 
 
 def salvar(
-    acesso: Acesso, dados: DadosDoPedido, pedido_id: UUID | None = None, versao: int = 0
+    acesso: Acesso,
+    dados: DadosDoPedido,
+    pedido_id: UUID | None = None,
+    versao: int = 0,
+    mensagem_id: UUID | None = None,
 ) -> Pedido:
     """Cria ou troca o rascunho inteiro, com os preços de agora."""
     if pedido_id:
         pedido = _abrir(acesso, pedido_id, versao, "editar")
     else:
-        pedido = Pedido(empresa_id=acesso.empresa.id, criado_por=acesso.usuario.id, versao=0)
+        pedido = Pedido(
+            empresa_id=acesso.empresa.id,
+            criado_por=acesso.usuario.id,
+            mensagem_id=mensagem_id,
+            versao=0,
+        )
     _cliente_ativo(acesso, dados.cliente_id)
     precos = _precos(acesso, dados)
 
