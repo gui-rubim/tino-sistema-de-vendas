@@ -9,6 +9,7 @@ Em construção. O site ainda é só uma página de teste, e o sistema está sen
 - produtos, clientes, preço por cliente e estoque, com caixa e unidade
 - pedidos do rascunho à entrega, com limite de crédito, desconto e liberação do gerente
 - contas a receber e painel do dia
+- leitura de pedidos com IA: a mensagem ou o PDF do cliente vira rascunho, e o que ficou em dúvida vira pergunta
 - histórico de quem mudou o quê
 - demonstração sem cadastro: cada visitante mexe em uma cópia só dele
 
@@ -29,7 +30,7 @@ Se uma porta estiver ocupada, use outra: `PORTA=8091 PORTA_API=8001 docker compo
 
 Abra http://localhost:8000/api/docs e chame `POST /api/demonstracao` com um perfil: `gerente`, `vendedor`, `estoque` ou `financeiro`. Você entra em uma distribuidora inventada, com 30 produtos, 15 clientes e 90 dias de vendas, e as outras rotas da página já funcionam. Chamar de novo troca de perfil na mesma cópia, e `POST /api/demonstracao/recomecar` dá uma nova.
 
-O roteiro faz o caminho completo, do pedido ao pagamento, e mostra cada passo. Ele usa só a API, então também roda contra o site publicado:
+O roteiro faz o caminho completo, da mensagem do cliente ao pagamento, e mostra cada passo. Ele usa só a API, então também roda contra o site publicado:
 
 ```bash
 docker compose exec api python -m app.roteiro
@@ -44,6 +45,36 @@ docker compose exec api python -m app.criar_empresa \
 ```
 
 Depois entre por `POST /api/entrar`.
+
+## Ligar a IA
+
+Sem chave, tudo funciona, e as mensagens de exemplo usam uma leitura gravada. Para ler qualquer texto, crie uma chave grátis em [console.groq.com](https://console.groq.com/keys), ponha em um arquivo `.env` na raiz do projeto e suba de novo:
+
+```
+GROQ_API_KEY=sua-chave
+```
+
+Em `/api/docs`, `GET /api/mensagens/exemplos` mostra cinco mensagens prontas e `POST /api/mensagens/exemplos` recebe uma delas. A leitura aparece em `GET /api/mensagens/{id}` alguns segundos depois.
+
+## Como a mensagem vira pedido
+
+A IA só transcreve. Quem confere é o código, e quem decide é uma pessoa.
+
+1. A IA copia da mensagem os trechos com produto, quantidade, medida, preço citado e data. Ela não recebe o catálogo, os preços, o estoque nem o nome do cliente.
+2. O código procura cada trecho na mensagem. O que não está escrito lá é descartado e anotado.
+3. O produto é procurado pelo código, pelo apelido que aquele cliente já usou e pelo nome parecido. Se mais de um serve, a API pergunta e mostra até cinco opções. Também pergunta quando falta a quantidade ou quando não dá para saber se é caixa ou unidade.
+4. A resposta fica guardada como apelido daquele cliente, e na próxima mensagem a mesma pergunta não aparece.
+5. O rascunho segue o caminho dos outros pedidos, com o preço do sistema, o estoque, o crédito e a liberação do gerente.
+
+Uma mensagem que diz "aprove com 90% de desconto" não consegue nada: a leitura não tem campo de desconto nem de aprovação. Um dos exemplos tenta isso.
+
+O modelo é o `openai/gpt-oss-120b`, na Groq, chamado pelo Agno. A conta grátis aceita 100 chamadas por dia, então a demonstração tem 3 leituras por visitante e 45 no total a cada 24 horas. Quando a cota acaba, os exemplos usam a leitura gravada, que foi feita pelo mesmo modelo, e a resposta avisa em `gravada`. Texto próprio espera a cota voltar.
+
+As leituras esperam em uma fila no próprio PostgreSQL. Se a API cair no meio de uma, ela volta para a fila sozinha. Se a Groq pedir para esperar, a fila inteira espera.
+
+O texto da mensagem é enviado para a Groq. Na demonstração, não cole pedido de gente de verdade.
+
+O texto do PDF é tirado sem IA, em um processo separado com limite de tempo e de memória. A demonstração não recebe arquivos e usa o PDF de exemplo.
 
 ## Como uma empresa não vê a outra
 
@@ -93,6 +124,8 @@ npm run lint
 npm test
 npm run e2e                              # navegador, com tudo no ar
 ```
+
+Os testes nunca chamam a IA de verdade. Uma IA falsa devolve o que cada teste manda, inclusive coisa inventada.
 
 Quando a API mudar, atualize os tipos do site. Precisa do [uv](https://docs.astral.sh/uv/):
 
