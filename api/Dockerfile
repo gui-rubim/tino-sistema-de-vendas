@@ -12,8 +12,9 @@ COPY . .
 CMD ["pytest", "-p", "no:cacheprovider"]
 
 FROM base AS producao
-COPY . .
-RUN useradd --system --no-create-home tino
+RUN useradd --system --user-group --no-create-home tino
+# Com dono, porque há máquinas em que o git baixa os arquivos sem leitura para os outros.
+COPY --chown=tino:tino . .
 USER tino
 EXPOSE 8000
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:criar_app --host 0.0.0.0 --port 8000"]
