@@ -3,11 +3,13 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Protocol
+from typing import Any, Protocol
+from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -17,7 +19,16 @@ from app.config import Config, ConfigDoDono
 from app.empresas import criar_empresa
 from app.estoque import abrir_estoque
 from app.main import criar_app
-from app.modelos import Cliente, Empresa, Papel, PrecoDoCliente, Produto, Sessao, Usuario
+from app.modelos import (
+    Cliente,
+    Empresa,
+    Papel,
+    PrecoDoCliente,
+    Produto,
+    Sessao,
+    StatusDoPedido,
+    Usuario,
+)
 from app.preparar_banco import preparar
 from app.senhas import gerar_hash
 
@@ -25,11 +36,26 @@ SENHA = "senha de teste 123"
 SENHA_HASH = gerar_hash(SENHA)
 
 
+CAMINHO = {
+    StatusDoPedido.RASCUNHO: [],
+    StatusDoPedido.AGUARDANDO_LIBERACAO: ["aprovar"],
+    StatusDoPedido.APROVADO: ["aprovar"],
+    StatusDoPedido.SEPARADO: ["aprovar", "separar"],
+    StatusDoPedido.ENTREGUE: ["aprovar", "separar", "entregar"],
+    StatusDoPedido.CANCELADO: ["cancelar"],
+}
+
+
+def nova_chave(chave: str | None = None) -> dict[str, str]:
+    return {"Idempotency-Key": chave or uuid4().hex}
+
+
 @dataclass
 class EmpresaDeTeste:
     """Uma empresa com uma pessoa de cada perfil, todas já com sessão aberta.
 
     O produto custa 10,00 no preço padrão e 8,00 para o cliente. Tem 30 no estoque, em caixa de 12.
+    O cliente tem 1.000,00 de crédito e paga em 28 dias.
     """
 
     app: FastAPI
@@ -43,6 +69,41 @@ class EmpresaDeTeste:
         cliente = navegador(self.app)
         cliente.cookies.set(COOKIE, self.tokens[papel])
         return cliente
+
+    def agir(
+        self,
+        pedido: dict[str, Any],
+        acao: str,
+        papel: Papel = Papel.GERENTE,
+        chave: str | None = None,
+    ) -> Response:
+        resposta: Response = self.cliente(papel).post(
+            f"/api/pedidos/{pedido['id']}/{acao}",
+            json={"versao": pedido["versao"]},
+            headers=nova_chave(chave),
+        )
+        return resposta
+
+    def rascunho(self, quantidade: int = 1, **mudanca: Any) -> dict[str, Any]:
+        corpo = {
+            "cliente_id": str(self.comprador.id),
+            "itens": [{"produto_id": str(self.produto.id), "quantidade": quantidade}],
+        }
+        resposta = self.cliente().post("/api/pedidos", json=corpo | mudanca, headers=nova_chave())
+        assert resposta.status_code == 201, resposta.text
+        return dict(resposta.json())
+
+    def pedido_em(self, status: StatusDoPedido, **mudanca: Any) -> dict[str, Any]:
+        """Leva um pedido novo até a etapa, pelas rotas."""
+        if status == StatusDoPedido.AGUARDANDO_LIBERACAO:
+            mudanca = {"desconto": "50"} | mudanca
+        pedido = self.rascunho(**mudanca)
+        for acao in CAMINHO[status]:
+            resposta = self.agir(pedido, acao)
+            assert resposta.status_code == 200, resposta.text
+            pedido = resposta.json()
+        assert pedido["status"] == status
+        return pedido
 
 
 class CriarEmpresa(Protocol):
@@ -109,7 +170,12 @@ def nova_empresa(app: FastAPI) -> CriarEmpresa:
                 custo=Decimal("6.00"),
                 estoque_de_seguranca=0,
             )
-            cliente = Cliente(empresa_id=empresa.id, nome=f"Cliente {marca}")
+            cliente = Cliente(
+                empresa_id=empresa.id,
+                nome=f"Cliente {marca}",
+                limite_de_credito=Decimal(1000),
+                prazo_em_dias=28,
+            )
             db.add_all([*usuarios.values(), produto, cliente])
             db.flush()
             abrir_estoque(db, produto, 30)

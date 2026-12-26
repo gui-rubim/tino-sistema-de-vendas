@@ -25,7 +25,7 @@ def test_gerente_cadastra_e_o_estoque_ja_nasce(empresa: EmpresaDeTeste) -> None:
     assert visto["estoque"]["disponivel_em_embalagens"] == {"embalagens": 2, "soltas": 2}
     assert empresa.cliente().get(f"/api/produtos/{visto['id']}").json() == visto
     movimentacoes = empresa.cliente().get(f"/api/produtos/{visto['id']}/movimentacoes").json()
-    assert [(m["quantidade"], m["quem"]) for m in movimentacoes] == [
+    assert [(m["fisico"], m["quem"]) for m in movimentacoes] == [
         (290, empresa.usuarios[Papel.GERENTE].nome)
     ]
 

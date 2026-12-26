@@ -10,32 +10,53 @@ from sqlalchemy.orm import Session
 
 from app.banco import informar_empresa
 from app.embalagem import Medida, em_embalagens, em_unidades
-from app.modelos import Estoque, Movimentacao, Papel
-from testes.conftest import EmpresaDeTeste
+from app.modelos import Estoque, Movimentacao, Papel, StatusDoPedido
+from testes.conftest import EmpresaDeTeste, nova_chave
 
-SALDO_QUE_NAO_BATE = text("""
-    select e.produto_id, e.fisico, coalesce(sum(m.quantidade), 0)
-    from estoque e left join movimentacoes m using (empresa_id, produto_id)
-    group by e.empresa_id, e.produto_id
-    having e.fisico <> coalesce(sum(m.quantidade), 0)
-""")
-PRODUTO_SEM_SALDO = text(
-    "select from produtos p where not exists (select from estoque e"
-    " where (e.empresa_id, e.produto_id) = (p.empresa_id, p.id))"
-)
+# Cada busca acha o que está errado. O certo é todas virem vazias.
+ERROS = {
+    "saldo diferente da soma das movimentações": """
+        select e.produto_id from estoque e
+        left join movimentacoes m using (empresa_id, produto_id)
+        group by e.empresa_id, e.produto_id
+        having (e.fisico, e.reservado)
+            <> (coalesce(sum(m.fisico), 0), coalesce(sum(m.reservado), 0))""",
+    "produto sem saldo": """
+        select id from produtos p where not exists (
+            select from estoque e where (e.empresa_id, e.produto_id) = (p.empresa_id, p.id))""",
+    "reservado diferente dos pedidos aprovados e separados": """
+        select e.produto_id from estoque e
+        left join (itens_pedido i join pedidos p on (p.empresa_id, p.id)
+            = (i.empresa_id, i.pedido_id) and p.status in ('aprovado', 'separado'))
+            on (i.empresa_id, i.produto_id) = (e.empresa_id, e.produto_id)
+        group by e.empresa_id, e.produto_id
+        having e.reservado <> coalesce(sum(i.quantidade), 0)""",
+    "pedido entregue sem conta certa, ou conta sem entrega": """
+        select p.id from pedidos p
+        left join contas_receber c on (c.empresa_id, c.pedido_id) = (p.empresa_id, p.id)
+        where (p.status = 'entregue') <> (c.id is not null)
+            or c.valor <> p.total or c.cliente_id <> p.cliente_id""",
+    "total diferente dos itens": """
+        select p.id from pedidos p join itens_pedido i
+            on (i.empresa_id, i.pedido_id) = (p.empresa_id, p.id)
+        group by p.empresa_id, p.id
+        having p.total <> round(sum(i.quantidade * i.preco) * (100 - p.desconto) / 100, 2)""",
+}
 
 
 def conferir_saldos(dono: Engine) -> None:
-    """Todos os produtos de todas as empresas do banco, e não só os deste teste."""
+    """Todas as empresas do banco, e não só as deste teste."""
     with dono.connect() as conexao:
-        assert conexao.execute(SALDO_QUE_NAO_BATE).all() == []
-        assert conexao.execute(PRODUTO_SEM_SALDO).all() == []
+        for erro, busca in ERROS.items():
+            assert conexao.execute(text(busca)).all() == [], erro
 
 
-def ajustar(empresa: EmpresaDeTeste, quantidade: int, **mudanca: Any) -> Any:
+def ajustar(
+    empresa: EmpresaDeTeste, quantidade: int, chave: str | None = None, **mudanca: Any
+) -> Any:
     corpo = {"quantidade": quantidade, "medida": "unidade", "motivo": "Contagem"} | mudanca
     return empresa.cliente(Papel.ESTOQUE).post(
-        f"/api/produtos/{empresa.produto.id}/ajustes", json=corpo
+        f"/api/produtos/{empresa.produto.id}/ajustes", json=corpo, headers=nova_chave(chave)
     )
 
 
@@ -67,12 +88,12 @@ def test_ajuste_muda_o_saldo_e_guarda_a_movimentacao(dono: Engine, empresa: Empr
         .get(f"/api/produtos/{empresa.produto.id}/movimentacoes")
         .json()
     )
-    assert (ajuste["tipo"], ajuste["quantidade"]) == ("ajuste", -24)
+    assert (ajuste["tipo"], ajuste["fisico"]) == ("ajuste", -24)
     assert (ajuste["motivo"], ajuste["quem"]) == (
         "Caixas molhadas",
         empresa.usuarios[Papel.ESTOQUE].nome,
     )
-    assert (inicial["tipo"], inicial["quantidade"], inicial["quem"]) == (
+    assert (inicial["tipo"], inicial["fisico"], inicial["quem"]) == (
         "entrada_inicial",
         30,
         None,
@@ -89,10 +110,7 @@ def test_nao_tira_mais_do_que_tem_nem_o_que_esta_reservado(
     assert ajustar(empresa, -31).status_code == 409
     assert ajustar(empresa, -3, medida="embalagem").status_code == 409
 
-    with Session(dono) as db, db.begin():
-        db.execute(
-            update(Estoque).where(Estoque.produto_id == empresa.produto.id).values(reservado=20)
-        )
+    empresa.pedido_em(StatusDoPedido.APROVADO, quantidade=20)
     assert ajustar(empresa, -11).status_code == 409
     resposta = ajustar(empresa, -10)
     assert (resposta.json()["fisico"], resposta.json()["disponivel"]) == (20, 0)
@@ -115,7 +133,8 @@ def test_nao_tira_mais_do_que_tem_nem_o_que_esta_reservado(
     ids=str,
 )
 def test_recusa_ajuste_invalido(empresa: EmpresaDeTeste, mudanca: dict[str, Any]) -> None:
-    assert ajustar(empresa, **({"quantidade": 1} | mudanca)).status_code == 422
+    quantidade = mudanca.pop("quantidade", 1)
+    assert ajustar(empresa, quantidade, **mudanca).status_code == 422
 
 
 def test_muita_gente_tirando_ao_mesmo_tempo(dono: Engine, empresa: EmpresaDeTeste) -> None:
@@ -153,7 +172,7 @@ def test_banco_recusa_saldo_impossivel(
 def test_movimentacao_nao_pode_ser_mudada_nem_apagada(
     app: FastAPI, empresa: EmpresaDeTeste
 ) -> None:
-    for comando in (update(Movimentacao).values(quantidade=1), delete(Movimentacao)):
+    for comando in (update(Movimentacao).values(fisico=1), delete(Movimentacao)):
         with Session(app.state.engine) as db:
             informar_empresa(db, empresa.empresa.id)
             with pytest.raises(ProgrammingError, match="permission denied"):
@@ -172,3 +191,13 @@ def test_movimentacoes_vem_em_paginas(empresa: EmpresaDeTeste) -> None:
 
     assert len(todas) == 4
     assert primeira + segunda == todas
+
+
+def test_clique_duplo_ajusta_uma_vez_so(dono: Engine, empresa: EmpresaDeTeste) -> None:
+    primeira = ajustar(empresa, -5, chave="mesmo-clique")
+    segunda = ajustar(empresa, -5, chave="mesmo-clique")
+
+    assert primeira.json()["fisico"] == 25
+    assert (segunda.status_code, segunda.json()) == (201, primeira.json())
+    assert ajustar(empresa, -5).json()["fisico"] == 20, "Outro clique é outra ação."
+    conferir_saldos(dono)

@@ -10,13 +10,15 @@ from uuid import uuid4
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import iter_route_contexts
+from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import Engine, text
 
 from app.acesso import Exigir
 from app.main import criar_app
-from app.modelos import Papel
+from app.modelos import Papel, StatusDoPedido
 from app.permissoes import PERMISSOES, Permissao
-from testes.conftest import EmpresaDeTeste, navegador
+from testes.conftest import EmpresaDeTeste, navegador, nova_chave
 
 LIVRE = "livre"
 SO_ENTRAR = "só entrar"
@@ -46,6 +48,29 @@ EXIGE: dict[tuple[str, str], Permissao | str] = {
     ("GET", "/api/clientes/{cliente_id}/precos"): Permissao.VER_CLIENTES_E_PRECOS,
     ("PUT", "/api/clientes/{cliente_id}/precos/{produto_id}"): Permissao.EDITAR_CADASTROS,
     ("DELETE", "/api/clientes/{cliente_id}/precos/{produto_id}"): Permissao.EDITAR_CADASTROS,
+    ("GET", "/api/clientes/{cliente_id}/credito"): Permissao.VER_CLIENTES_E_PRECOS,
+    # O estoque precisa ver o pedido para separar, mas sem os valores (test_pedidos.py).
+    ("GET", "/api/pedidos"): SO_ENTRAR,
+    ("GET", "/api/pedidos/{pedido_id}"): SO_ENTRAR,
+    ("POST", "/api/pedidos"): Permissao.EDITAR_PEDIDO,
+    ("PUT", "/api/pedidos/{pedido_id}"): Permissao.EDITAR_PEDIDO,
+    ("POST", "/api/pedidos/{pedido_id}/aprovar"): Permissao.APROVAR_PEDIDO,
+    ("POST", "/api/pedidos/{pedido_id}/liberar"): Permissao.LIBERAR_PEDIDO,
+    ("POST", "/api/pedidos/{pedido_id}/separar"): Permissao.MOVER_ESTOQUE,
+    ("POST", "/api/pedidos/{pedido_id}/entregar"): Permissao.MOVER_ESTOQUE,
+    ("POST", "/api/pedidos/{pedido_id}/cancelar"): Permissao.EDITAR_PEDIDO,
+    ("GET", "/api/contas"): Permissao.CONTAS_E_COBRANCA,
+    ("POST", "/api/contas/{conta_id}/pagar"): Permissao.CONTAS_E_COBRANCA,
+    # Cada parte do painel só vem para quem pode (test_contas.py).
+    ("GET", "/api/painel"): SO_ENTRAR,
+}
+
+# Em que etapa o pedido precisa estar para a rota funcionar. Nas outras, tanto faz.
+ETAPA = {
+    "/api/pedidos/{pedido_id}/liberar": StatusDoPedido.AGUARDANDO_LIBERACAO,
+    "/api/pedidos/{pedido_id}/separar": StatusDoPedido.APROVADO,
+    "/api/pedidos/{pedido_id}/entregar": StatusDoPedido.SEPARADO,
+    "/api/contas/{conta_id}/pagar": StatusDoPedido.ENTREGUE,
 }
 
 # Corpo válido de cada rota que recebe um.
@@ -67,6 +92,7 @@ CORPOS: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/clientes"): {"nome": "Novo"},
     ("PATCH", "/api/clientes/{cliente_id}"): {"nome": "Mudado"},
     ("PUT", "/api/clientes/{cliente_id}/precos/{produto_id}"): {"preco": "7.00"},
+    ("POST", "/api/contas/{conta_id}/pagar"): {},
 }
 
 
@@ -75,12 +101,40 @@ class Rota(NamedTuple):
     caminho: str
     exige: Exigir | None
 
-    @property
-    def corpo(self) -> dict[str, Any] | None:
+    def corpo(self, alvo: "Alvo") -> dict[str, Any] | None:
         if self.metodo in ("GET", "DELETE"):
             return None
+        if self.caminho.startswith("/api/pedidos"):
+            return alvo.corpo_do_pedido(self)
         assert (self.metodo, self.caminho) in CORPOS, f"Ponha em CORPOS um exemplo para {self}"
         return CORPOS[self.metodo, self.caminho]
+
+
+class Alvo:
+    """Os ids da empresa que a rota vai receber, com um pedido na etapa certa."""
+
+    def __init__(self, empresa: EmpresaDeTeste, rota: Rota) -> None:
+        self.empresa = empresa
+        self.pedido = empresa.pedido_em(ETAPA.get(rota.caminho, StatusDoPedido.RASCUNHO))
+        self.ids: dict[str, object] = {
+            "usuario_id": empresa.usuarios[Papel.VENDEDOR].id,
+            "produto_id": empresa.produto.id,
+            "cliente_id": empresa.comprador.id,
+            "pedido_id": self.pedido["id"],
+        }
+        if "{conta_id}" in rota.caminho:
+            (conta,) = empresa.cliente().get("/api/contas").json()["itens"]
+            self.ids["conta_id"] = conta["id"]
+
+    def corpo_do_pedido(self, rota: Rota) -> dict[str, Any]:
+        pedido = {
+            "cliente_id": str(self.empresa.comprador.id),
+            "itens": [{"produto_id": str(self.empresa.produto.id), "quantidade": 2}],
+        }
+        versao = {"versao": self.pedido["versao"]}
+        if rota.metodo == "PUT":
+            return pedido | versao
+        return pedido if rota.caminho == "/api/pedidos" else versao
 
 
 def _rotas() -> Iterator[Rota]:
@@ -97,12 +151,10 @@ ROTAS = sorted(_rotas(), key=lambda rota: rota[:2])
 COM_ENTRADA = [rota for rota in ROTAS if rota.exige]
 
 
-def _ids_de(alvo: EmpresaDeTeste) -> dict[str, object]:
-    return {
-        "usuario_id": alvo.usuarios[Papel.VENDEDOR].id,
-        "produto_id": alvo.produto.id,
-        "cliente_id": alvo.comprador.id,
-    }
+def _chamar(cliente: TestClient, rota: Rota, ids: dict[str, Any], corpo: Any) -> Response:
+    caminho = rota.caminho.format(**ids)
+    resposta: Response = cliente.request(rota.metodo, caminho, json=corpo, headers=nova_chave())
+    return resposta
 
 
 def _retrato(dono: Engine, alvo: EmpresaDeTeste) -> dict[str, list[str]]:
@@ -132,8 +184,8 @@ def test_toda_rota_exige_o_que_foi_combinado() -> None:
 
 @pytest.mark.parametrize("rota", COM_ENTRADA, ids=lambda rota: f"{rota.metodo} {rota.caminho}")
 def test_sem_entrar_nao_passa(rota: Rota, app: FastAPI, empresa: EmpresaDeTeste) -> None:
-    caminho = rota.caminho.format(**_ids_de(empresa))
-    resposta = navegador(app).request(rota.metodo, caminho, json=rota.corpo)
+    alvo = Alvo(empresa, rota)
+    resposta = _chamar(navegador(app), rota, alvo.ids, rota.corpo(alvo))
     assert resposta.status_code == 401
 
 
@@ -141,16 +193,16 @@ def test_sem_entrar_nao_passa(rota: Rota, app: FastAPI, empresa: EmpresaDeTeste)
 def test_outra_empresa_nao_e_vista_nem_mudada(
     rota: Rota, dono: Engine, empresa: EmpresaDeTeste, outra: EmpresaDeTeste
 ) -> None:
+    alheio = Alvo(outra, rota)
+    # O corpo é o da própria empresa: aqui só o endereço aponta para a outra.
+    corpo = rota.corpo(Alvo(empresa, rota))
     antes = _retrato(dono, outra)
     cliente = empresa.cliente(Papel.GERENTE)
 
-    de_outra = cliente.request(rota.metodo, rota.caminho.format(**_ids_de(outra)), json=rota.corpo)
+    de_outra = _chamar(cliente, rota, alheio.ids, corpo)
 
     if "{" in rota.caminho:
-        inexistente = {campo: uuid4() for campo in _ids_de(outra)}
-        nao_existe = cliente.request(
-            rota.metodo, rota.caminho.format(**inexistente), json=rota.corpo
-        )
+        nao_existe = _chamar(cliente, rota, {campo: uuid4() for campo in alheio.ids}, corpo)
         assert de_outra.status_code == nao_existe.status_code == 404
         assert de_outra.json() == nao_existe.json()
     else:
@@ -185,9 +237,9 @@ def test_permissoes_seguem_a_tabela() -> None:
 @pytest.mark.parametrize("rota", COM_ENTRADA, ids=lambda rota: f"{rota.metodo} {rota.caminho}")
 def test_cada_perfil_so_usa_o_que_pode(rota: Rota, papel: Papel, empresa: EmpresaDeTeste) -> None:
     assert rota.exige
-    caminho = rota.caminho.format(**_ids_de(empresa))
+    alvo = Alvo(empresa, rota)
 
-    resposta = empresa.cliente(papel).request(rota.metodo, caminho, json=rota.corpo)
+    resposta = _chamar(empresa.cliente(papel), rota, alvo.ids, rota.corpo(alvo))
 
     if rota.exige.permissao is None or papel in TABELA[rota.exige.permissao]:
         assert resposta.is_success, resposta.text
