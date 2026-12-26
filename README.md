@@ -2,7 +2,11 @@
 
 Sistema de vendas para distribuidora: clientes, pedidos, estoque, compras e contas a receber, com IA que transforma a mensagem do cliente em rascunho de pedido.
 
-Em construção: por enquanto há só a base, com site, API e banco conversando.
+Em construção. O site ainda é só uma página de teste, e o sistema está sendo feito primeiro pela API. Já funciona:
+
+- várias empresas no mesmo sistema, sem uma ver os dados da outra
+- entrada com senha e quatro perfis: vendedor, estoque, financeiro e gerente
+- histórico de quem mudou o quê
 
 ## Rodar
 
@@ -16,6 +20,29 @@ docker compose up -d --build --wait
 - API: http://localhost:8000/api/docs
 
 Se uma porta estiver ocupada, use outra: `PORTA=8091 PORTA_API=8001 docker compose up -d --build --wait`.
+
+## Usar a API
+
+O roteiro faz o caminho completo na API que está no ar e mostra cada passo:
+
+```bash
+docker compose exec api python -m app.roteiro
+```
+
+Para usar você mesmo, crie uma empresa com o primeiro gerente. A senha é pedida na hora:
+
+```bash
+docker compose exec api python -m app.criar_empresa \
+  --nome "Papelaria Exemplo" --apelido exemplo --gerente Ana --email ana@exemplo.com
+```
+
+Depois abra http://localhost:8000/api/docs, entre por `POST /api/entrar` e chame as outras rotas pela mesma página.
+
+## Como uma empresa não vê a outra
+
+A empresa vem da sessão, nunca do pedido. A cada pedido, a API informa a empresa ao PostgreSQL, e a segurança por linha (RLS) esconde todo o resto, mesmo que uma busca esqueça o filtro. Para isso valer, a API usa um usuário do banco sem poder de passar por cima da regra; só as migrações usam o dono das tabelas.
+
+Os testes percorrem todas as rotas tentando alcançar outra empresa, e rota nova entra neles sozinha.
 
 ## Mexer no site
 
