@@ -90,6 +90,8 @@ def test_numeros_que_podem_ser_quantidade(trecho: str, esperadas: set[int]) -> N
         ("2 dúzias de lápis", "lápis", "2", "dúzias", ("24", None, True)),
         ("2 toner 15", "toner 15", "2", None, ("2", None, True)),
         ("2 canetas", "2 canetas", "2", None, ("2", None, True)),
+        ("1cx lapis hb", "lápis hb", "1", "cx", ("1", "cx", True)),
+        ("5pct de caderno", "caderno", "5", "pct", ("5", "pct", True)),
         ("papel a 26,50, 10 resmas", "papel", "10", "resmas", ("10", "resmas", True)),
         # Daqui para baixo, tudo é dúvida.
         ("2 dúzias de lápis", "lápis", "2", None, ("2", None, False)),
@@ -135,6 +137,7 @@ def test_preco_inteiro_nao_e_confundido_com_quantidade() -> None:
         ("2 pacotes de caneta", "pacotes", None),
         # A IA esqueceu a unidade que está escrita.
         ("2 cx de caneta", None, None),
+        ("2cx de caneta", None, None),
     ],
 )
 def test_medida(trecho: str, unidade: str | None, medida: Medida | None) -> None:
@@ -145,6 +148,7 @@ def test_medida(trecho: str, unidade: str | None, medida: Medida | None) -> None
 def test_medida_com_nomes_parecidos_ou_iguais() -> None:
     grampo = ("caixinha", "caixa", "Grampo 26/6")
     assert conferir_medida("3 caixinhas", "", "caixinhas", *grampo) == Medida.UNIDADE
+    assert conferir_medida("3 cxinhas", "", "cxinhas", *grampo) == Medida.UNIDADE
     assert conferir_medida("3 caixas", "", "caixas", *grampo) == Medida.EMBALAGEM
     # Vendido em pacote e guardado em pacotes de pacotes: não dá para saber qual.
     assert conferir_medida("3 pct", "", "pct", "pacote", "pacote", "Papel foto") is None

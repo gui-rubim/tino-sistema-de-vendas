@@ -36,8 +36,8 @@ _DO_PRODUTO = (
 
 
 def palavras(texto: str) -> list[str]:
-    """Minúsculas, sem acento e sem pontuação. "Papel A4 75g" vira papel, a4, 75, g."""
-    separado = re.sub(rf"(\d)({_DO_PRODUTO})", r"\1 \2", _sem_acento(texto))
+    """Minúsculas, sem acento e sem pontuação. "1cx papel A4 75g" vira 1, cx, papel, a4, 75, g."""
+    separado = re.sub(rf"(\d)({_DO_PRODUTO}|[a-z]{{2}})", r"\1 \2", _sem_acento(texto))
     return re.findall(r"[a-z0-9]+", separado)
 
 
@@ -177,7 +177,7 @@ _ABREVIACOES = {
     "pcte": "pacote", "pctes": "pacote", "pacotes": "pacote", "un": "unidade", "und": "unidade",
     "unid": "unidade", "uni": "unidade", "unidades": "unidade", "uns": "unidade",
     "pecas": "unidade", "peca": "unidade", "rl": "rolo", "rls": "rolo", "fr": "frasco",
-    "frs": "frasco", "fardos": "fardo", "kits": "kit",
+    "frs": "frasco", "fardos": "fardo", "kits": "kit", "cxinha": "caixinha", "cxinhas": "caixinha",
 }  # fmt: skip
 _EMBALAGENS = {"caixa", "pacote", "fardo", "kit"}
 
