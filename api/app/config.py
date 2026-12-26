@@ -5,6 +5,8 @@ class Config(BaseSettings):
     """Lida das variáveis de ambiente."""
 
     database_url: str
+    # Onde o site abre, quando não é no mesmo endereço em que a API recebe os pedidos.
+    endereco_do_site: str | None = None
 
 
 class ConfigDoDono(Config):

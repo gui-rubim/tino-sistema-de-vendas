@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.acesso import COOKIE, hash_do_token
 from app.banco import criar_engine, informar_empresa
-from app.config import ConfigDoDono
+from app.config import Config, ConfigDoDono
 from app.empresas import criar_empresa
 from app.main import criar_app
 from app.modelos import Empresa, Papel, Sessao, Usuario
@@ -62,7 +62,7 @@ def dono(_banco_pronto: None) -> Iterator[Engine]:
 
 @pytest.fixture(scope="session")
 def app(_banco_pronto: None) -> Iterator[FastAPI]:
-    app = criar_app()
+    app = criar_app(Config(endereco_do_site="https://site.exemplo"))
     yield app
     app.state.engine.dispose()
 

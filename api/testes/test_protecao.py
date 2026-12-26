@@ -20,8 +20,9 @@ from testes.conftest import EmpresaDeTeste
         ({"Origin": "https://testserver"}, True),
         ({"Origin": "https://malandro.com"}, False),
         ({"Origin": "null"}, False),
-        # Na Vercel, o endereço do site chega neste cabeçalho.
-        ({"Origin": "https://tino.app", "X-Forwarded-Host": "tino.app"}, True),
+        ({"Origin": "https://site.exemplo"}, True),
+        ({"Origin": "http://site.exemplo"}, False),
+        ({"Origin": "https://malandro.com", "X-Forwarded-Host": "malandro.com"}, False),
         ({}, True),
     ],
     ids=str,

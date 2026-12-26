@@ -11,7 +11,8 @@ from app.protecao import proteger
 
 
 def criar_app(config: Config | None = None) -> FastAPI:
-    engine = criar_engine((config or Config()).database_url)
+    config = config or Config()
+    engine = criar_engine(config.database_url)
 
     @asynccontextmanager
     async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
@@ -28,6 +29,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
         openapi_url="/api/openapi.json",
     )
     app.state.engine = engine
+    app.state.endereco_do_site = config.endereco_do_site
     app.state.transacoes = sessionmaker(engine, expire_on_commit=False)
     app.middleware("http")(proteger)
     for modulo in (saude, entrada, usuarios, historico):
