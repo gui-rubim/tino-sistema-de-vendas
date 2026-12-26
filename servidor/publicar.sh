@@ -50,6 +50,6 @@ publicar() {
   exit 1
 }
 
-# Tudo em função porque o próprio arquivo muda no meio, quando o git troca de versão.
+# Tudo em função, que sempre termina com exit: o próprio arquivo muda no meio, quando o git troca
+# de versão, e o bash não pode continuar lendo dele.
 publicar
-exit
