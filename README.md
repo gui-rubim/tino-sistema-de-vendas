@@ -7,6 +7,8 @@ Em construção. O site ainda é só uma página de teste, e o sistema está sen
 - várias empresas no mesmo sistema, sem uma ver os dados da outra
 - entrada com senha e quatro perfis: vendedor, estoque, financeiro e gerente
 - produtos, clientes, preço por cliente e estoque, com caixa e unidade
+- pedidos do rascunho à entrega, com limite de crédito, desconto e liberação do gerente
+- contas a receber e painel do dia
 - histórico de quem mudou o quê
 
 ## Rodar
@@ -30,7 +32,7 @@ O roteiro faz o caminho completo na API que está no ar e mostra cada passo:
 docker compose exec api python -m app.roteiro
 ```
 
-Para usar você mesmo, crie uma empresa com o primeiro gerente. A senha é pedida na hora, e `--com-exemplos` já põe 30 produtos e 15 clientes inventados:
+Para usar você mesmo, crie uma empresa com o primeiro gerente. A senha é pedida na hora, e `--com-exemplos` já põe 30 produtos, 15 clientes e 90 dias de vendas inventadas:
 
 ```bash
 docker compose exec api python -m app.criar_empresa \
@@ -45,9 +47,13 @@ A empresa vem da sessão, nunca do pedido. A cada pedido, a API informa a empres
 
 Os testes percorrem todas as rotas tentando alcançar outra empresa, e rota nova entra neles sozinha.
 
-## Como o estoque não erra
+## Como o estoque e o crédito não erram
 
-O saldo só muda junto com uma movimentação, na mesma transação, e a soma das movimentações tem que dar o saldo. Quem confere se há disponível e desconta é o banco, em um comando só: duas pessoas não conseguem tirar a mesma unidade. Se mesmo assim o código errar, o banco recusa saldo negativo.
+O saldo só muda junto com uma movimentação, na mesma transação, e a soma das movimentações tem que dar o saldo.
+
+Aprovar um pedido trava o cliente e os produtos até terminar. Assim, 50 aprovações ao mesmo tempo não vendem mais do que existe nem passam do crédito. As travas seguem sempre a mesma ordem, para dois pedidos não ficarem um esperando o outro. Se mesmo assim o código errar, o banco recusa saldo negativo.
+
+As ações levam uma chave no cabeçalho `Idempotency-Key`. Clicar duas vezes, ou tentar de novo depois de a internet cair, devolve a primeira resposta sem repetir a ação. Na página `/api/docs`, invente uma com 8 letras ou mais.
 
 ## Mexer no site
 
