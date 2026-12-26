@@ -1,0 +1,38 @@
+[project]
+name = "tino-api"
+version = "0.1.0"
+description = "API do Tino, sistema de vendas para distribuidora."
+requires-python = ">=3.13"
+dependencies = [
+    "alembic==1.20.1",
+    "fastapi==0.168.5",
+    "psycopg[binary]==3.3.11",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "sqlalchemy==2.1.10",
+    "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = ["httpx==0.29.0", "mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["testes"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"testes/*" = ["S101"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]

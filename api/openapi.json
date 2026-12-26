@@ -1,0 +1,75 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tino",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/saude": {
+      "get": {
+        "tags": [
+          "saude"
+        ],
+        "summary": "Ver Saude",
+        "description": "Diz se a API está no ar e se o banco responde.",
+        "operationId": "ver_saude_api_saude_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Saude": {
+        "properties": {
+          "banco": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "fora"
+            ],
+            "title": "Banco"
+          },
+          "hora_do_banco": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hora Do Banco"
+          }
+        },
+        "type": "object",
+        "required": [
+          "banco",
+          "hora_do_banco"
+        ],
+        "title": "Saude"
+      }
+    }
+  }
+}
