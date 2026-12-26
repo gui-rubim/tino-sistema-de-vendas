@@ -51,6 +51,8 @@ def criar_engine(url: str) -> Engine:
         # O banco publicado pausa sem uso e derruba as conexões: testar antes de usar.
         pool_pre_ping=True,
         connect_args={"connect_timeout": 5},
+        # Um erro do banco vai para o registro, e os valores seriam dados de clientes.
+        hide_parameters=True,
     )
 
 

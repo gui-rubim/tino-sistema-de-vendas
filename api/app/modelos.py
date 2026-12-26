@@ -16,12 +16,14 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    Uuid,
     func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.banco import Base
+from app.embalagem import Medida
 
 
 class Papel(StrEnum):
@@ -37,6 +39,33 @@ class TipoDeMovimentacao(StrEnum):
     RESERVA = "reserva"
     DEVOLUCAO = "devolucao"
     ENTREGA = "entrega"
+
+
+class OrigemDaMensagem(StrEnum):
+    TEXTO = "texto"
+    PDF = "pdf"
+
+
+class StatusDaLeitura(StrEnum):
+    NA_FILA = "na_fila"
+    PRONTA = "pronta"
+    FALHOU = "falhou"
+
+
+class AchadoPor(StrEnum):
+    """Como o sistema chegou no produto. A tela mostra, para a pessoa saber no que confiar."""
+
+    CODIGO = "codigo"
+    APELIDO = "apelido"
+    NOME = "nome"
+    PEDIDO_ANTERIOR = "pedido_anterior"
+    PESSOA = "pessoa"
+
+
+class UsoDaIA(StrEnum):
+    LEITOR = "leitor"
+    # Novas tentativas, quando a primeira chamada não deu certo.
+    FOLGA = "folga"
 
 
 class StatusDoPedido(StrEnum):
@@ -271,8 +300,19 @@ class Pedido(Base):
         ForeignKeyConstraint(["empresa_id", "cliente_id"], ["clientes.empresa_id", "clientes.id"]),
         ForeignKeyConstraint(["empresa_id", "criado_por"], ["usuarios.empresa_id", "usuarios.id"]),
         CheckConstraint("desconto between 0 and 100", name="desconto"),
+        ForeignKeyConstraint(
+            ["empresa_id", "mensagem_id"], ["mensagens.empresa_id", "mensagens.id"]
+        ),
         CheckConstraint("total >= 0", name="total"),
         Index(None, "empresa_id", "cliente_id", "status"),
+        # A mesma mensagem não vira dois pedidos. Se o primeiro for cancelado, pode virar outro.
+        Index(
+            "uq_pedidos_mensagem",
+            "empresa_id",
+            "mensagem_id",
+            unique=True,
+            postgresql_where=text("status <> 'cancelado'"),
+        ),
     )
 
     empresa_id: Mapped[UUID] = mapped_column(
@@ -283,6 +323,8 @@ class Pedido(Base):
     cliente_id: Mapped[UUID]
     # Vazio quando não foi uma pessoa logada, como nos dados de exemplo.
     criado_por: Mapped[UUID | None]
+    # Vazio quando foi montado à mão.
+    mensagem_id: Mapped[UUID | None]
     status: Mapped[StatusDoPedido] = mapped_column(_um_de(StatusDoPedido, "status"))
     entrega: Mapped[date | None]
     # Em porcentagem.
@@ -360,4 +402,168 @@ class ChaveUsada(Base):
     chave: Mapped[str] = mapped_column(primary_key=True)
     acao_hash: Mapped[bytes] = mapped_column(LargeBinary)
     resultado: Mapped[dict[str, Any] | None]
+    criada_em: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Mensagem(Base):
+    """O que o cliente mandou. O texto não muda depois de recebido."""
+
+    __tablename__ = "mensagens"
+    __table_args__ = (
+        ForeignKeyConstraint(["empresa_id", "cliente_id"], ["clientes.empresa_id", "clientes.id"]),
+        ForeignKeyConstraint(
+            ["empresa_id", "recebida_por"], ["usuarios.empresa_id", "usuarios.id"]
+        ),
+        Index(None, "empresa_id", "texto_hash"),
+    )
+
+    empresa_id: Mapped[UUID] = mapped_column(
+        ForeignKey("empresas.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=NOVO_ID)
+    cliente_id: Mapped[UUID]
+    recebida_por: Mapped[UUID]
+    origem: Mapped[OrigemDaMensagem] = mapped_column(_um_de(OrigemDaMensagem, "origem"))
+    # O nome do exemplo pronto, que tem uma leitura gravada para quando a IA não responde.
+    exemplo: Mapped[str | None]
+    texto: Mapped[str]
+    texto_hash: Mapped[bytes] = mapped_column(LargeBinary)
+    recebida_em: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Leitura(Base):
+    """Uma ida à IA. A mensagem pode ter várias, e vale a última."""
+
+    __tablename__ = "leituras"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["empresa_id", "mensagem_id"], ["mensagens.empresa_id", "mensagens.id"]
+        ),
+        Index(None, "empresa_id", "mensagem_id", "id"),
+    )
+
+    empresa_id: Mapped[UUID] = mapped_column(
+        ForeignKey("empresas.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=NOVO_ID)
+    mensagem_id: Mapped[UUID]
+    status: Mapped[StatusDaLeitura] = mapped_column(_um_de(StatusDaLeitura, "status"))
+    # Usou a resposta salva do exemplo, e não uma chamada de agora.
+    gravada: Mapped[bool] = mapped_column(server_default=text("false"))
+    modelo: Mapped[str | None]
+    versao_do_prompt: Mapped[str | None]
+    # A resposta da IA como veio, antes de qualquer conferência.
+    resultado: Mapped[dict[str, Any] | None]
+    # Trechos que a IA devolveu e que não estão na mensagem.
+    descartados: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
+    entrega_pedida: Mapped[str | None]
+    entrega: Mapped[date | None]
+    observacao: Mapped[str | None]
+    erro: Mapped[str | None]
+    tokens: Mapped[int | None]
+    duracao_ms: Mapped[int | None]
+    criada_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    terminada_em: Mapped[datetime | None]
+
+
+class ItemDaMensagem(Base):
+    """Um item lido, já conferido pelo código. Só vira item de pedido quando não tem dúvida."""
+
+    __tablename__ = "itens_mensagem"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["empresa_id", "mensagem_id"], ["mensagens.empresa_id", "mensagens.id"]
+        ),
+        ForeignKeyConstraint(["empresa_id", "produto_id"], ["produtos.empresa_id", "produtos.id"]),
+        ForeignKeyConstraint(
+            ["empresa_id", "respondido_por"], ["usuarios.empresa_id", "usuarios.id"]
+        ),
+        CheckConstraint("quantidade > 0", name="quantidade"),
+        CheckConstraint(
+            "ignorado or cardinality(duvidas) > 0"
+            " or (produto_id is not null and quantidade is not null and medida is not null)",
+            name="sem_duvida_esta_completo",
+        ),
+        Index(None, "empresa_id", "mensagem_id"),
+    )
+
+    empresa_id: Mapped[UUID] = mapped_column(
+        ForeignKey("empresas.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Os ids seguem a ordem da mensagem.
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=NOVO_ID)
+    mensagem_id: Mapped[UUID]
+    trecho: Mapped[str]
+    # As palavras usadas na busca. São elas que viram apelido se a pessoa escolher o produto.
+    procurado: Mapped[str]
+    # Como o cliente escreveu: "cx", "pacotes". Vazio se ele não disse.
+    unidade: Mapped[str | None]
+    preco_citado: Mapped[Decimal | None]
+    produto_id: Mapped[UUID | None]
+    achado_por: Mapped[AchadoPor | None] = mapped_column(_um_de(AchadoPor, "achado_por"))
+    quantidade: Mapped[int | None] = mapped_column(BigInteger)
+    medida: Mapped[Medida | None] = mapped_column(_um_de(Medida, "medida"))
+    opcoes: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default=text("'{}'"))
+    duvidas: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
+    ignorado: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Depois de respondido por uma pessoa, uma nova leitura não mexe mais nele.
+    respondido_por: Mapped[UUID | None]
+
+
+class ApelidoDoProduto(Base):
+    """O jeito de cada cliente chamar um produto, aprendido quando alguém responde uma dúvida."""
+
+    __tablename__ = "apelidos_produto"
+    __table_args__ = (
+        UniqueConstraint("empresa_id", "cliente_id", "texto"),
+        ForeignKeyConstraint(["empresa_id", "cliente_id"], ["clientes.empresa_id", "clientes.id"]),
+        ForeignKeyConstraint(["empresa_id", "produto_id"], ["produtos.empresa_id", "produtos.id"]),
+    )
+
+    empresa_id: Mapped[UUID] = mapped_column(
+        ForeignKey("empresas.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=NOVO_ID)
+    cliente_id: Mapped[UUID]
+    texto: Mapped[str]
+    produto_id: Mapped[UUID]
+    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ChamadaDaIA(Base):
+    """A cota. A conta na Groq é uma só, então esta tabela não é separada por empresa."""
+
+    __tablename__ = "uso_ia"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=NOVO_ID)
+    uso: Mapped[UsoDaIA] = mapped_column(_um_de(UsoDaIA, "uso"))
+    visitante: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # Uma estimativa na reserva e o gasto de verdade depois da resposta.
+    tokens: Mapped[int]
+    reservado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    chamado_em: Mapped[datetime | None]
+
+
+class NaFila(Base):
+    """Leituras esperando a IA. Fica fora da separação, porque a fila atende todas as empresas.
+
+    Só tem identificadores: o texto da mensagem é lido depois de informar a empresa ao banco.
+    """
+
+    __tablename__ = "fila_ia"
+    __table_args__ = (
+        ForeignKeyConstraint(["empresa_id", "leitura_id"], ["leituras.empresa_id", "leituras.id"]),
+    )
+
+    empresa_id: Mapped[UUID] = mapped_column(
+        ForeignKey("empresas.id", ondelete="CASCADE"), primary_key=True
+    )
+    leitura_id: Mapped[UUID] = mapped_column(primary_key=True)
+    uso_id: Mapped[UUID]
+    # Quantas vezes a IA já foi chamada para esta leitura.
+    tentativas: Mapped[int] = mapped_column(server_default=text("0"))
+    # Quem pegou por último. Só ele pode gravar o resultado.
+    dono: Mapped[UUID | None]
+    # Antes desta hora ninguém pega: ou alguém está lendo, ou é preciso esperar a cota.
+    livre_em: Mapped[datetime] = mapped_column(server_default=func.now())
     criada_em: Mapped[datetime] = mapped_column(server_default=func.now())
