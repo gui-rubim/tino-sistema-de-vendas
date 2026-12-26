@@ -77,6 +77,8 @@ def _pedacos(trecho: str) -> list[str]:
     texto = re.sub(r"\d+\s*/\s*\d+|\d+\s*x\s*\d+|\b[a-z]+\d+\w*", " ", texto)
     texto = re.sub(r"(?<!\d)(\d{1,3})((?:\.\d{3})+)(?!\d|,\d)", _juntar_milhar, texto)
     texto = re.sub(rf"\d+[.,]\d+(?:\s*{_DO_PRODUTO})?|\d+\s*{_DO_PRODUTO}", " ", texto)
+    # "85A" e "4K" também são do produto. "3x" não: é quantidade.
+    texto = re.sub(r"\b\d+[a-wyz]\b", " ", texto)
     return re.findall(r"\d+|[a-z]+", texto)
 
 
