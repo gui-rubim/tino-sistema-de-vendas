@@ -16,20 +16,31 @@ services:
       timeout: 3s
       retries: 30
 
-  api:
-    build:
+  # Roda e sai: cria o usuário da API e aplica as migrações. Só ele conhece o dono do banco.
+  preparar-banco:
+    build: &imagem_da_api
       context: api
       target: producao
+    command: python -m app.preparar_banco
     environment:
-      DATABASE_URL: postgresql://tino:${DB_PASSWORD:-tino}@db:5432/tino
+      DATABASE_URL: &banco_da_api postgresql://tino_api:${DB_PASSWORD_API:-tino_api}@db:5432/tino
+      DATABASE_URL_DONO: postgresql://tino:${DB_PASSWORD:-tino}@db:5432/tino
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: *imagem_da_api
+    environment:
+      DATABASE_URL: *banco_da_api
     ports:
       - "127.0.0.1:${PORTA_API:-8000}:8000"
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     depends_on:
-      db:
-        condition: service_healthy
+      preparar-banco:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/saude', timeout=6)"]
       interval: 5s
@@ -51,7 +62,8 @@ services:
       context: api
       target: testes
     environment:
-      DATABASE_URL: postgresql://tino:tino@db-testes:5432/tino
+      DATABASE_URL: postgresql://tino_api:tino_api@db-testes:5432/tino
+      DATABASE_URL_DONO: postgresql://tino:tino@db-testes:5432/tino
     depends_on:
       db-testes:
         condition: service_healthy

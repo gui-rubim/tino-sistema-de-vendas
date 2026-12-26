@@ -1,17 +1,32 @@
-# Só a API, com o banco em outro serviço. O endereço dele fica no .env, em DATABASE_URL.
+# Só a API, com o banco em outro serviço. O .env tem dois endereços do mesmo banco:
+# DATABASE_URL, com o usuário limitado da API, e DATABASE_URL_DONO, para as migrações.
 # docker compose -f compose.producao.yaml up -d --build --wait
 name: tino-producao
 
 services:
-  api:
-    build:
+  preparar-banco:
+    build: &imagem_da_api
       context: api
       target: producao
+    command: python -m app.preparar_banco
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?defina no .env}
+      DATABASE_URL_DONO: ${DATABASE_URL_DONO:?defina no .env}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+  api:
+    build: *imagem_da_api
     environment:
       DATABASE_URL: ${DATABASE_URL:?defina no .env}
     ports:
       - "127.0.0.1:${PORTA_API:-8020}:8000"
     restart: unless-stopped
+    depends_on:
+      preparar-banco:
+        condition: service_completed_successfully
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

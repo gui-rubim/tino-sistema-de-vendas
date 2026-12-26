@@ -17,4 +17,4 @@ RUN useradd --system --user-group --no-create-home tino
 COPY --chown=tino:tino . .
 USER tino
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:criar_app --host 0.0.0.0 --port 8000"]
+CMD ["uvicorn", "--factory", "app.main:criar_app", "--host", "0.0.0.0", "--port", "8000"]
