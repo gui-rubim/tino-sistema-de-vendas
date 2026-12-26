@@ -7,6 +7,9 @@ from enum import StrEnum
 
 from pydantic import BaseModel
 
+# Em um item de pedido.
+MAIOR_QUANTIDADE = 1_000_000
+
 
 class Medida(StrEnum):
     UNIDADE = "unidade"
