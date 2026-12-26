@@ -11,11 +11,13 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request
+from pydantic import BaseModel
+from pydantic_core import to_jsonable_python
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.banco import informar_empresa
-from app.modelos import Empresa, Evento, Sessao, Usuario
+from app.banco import Base, informar_empresa
+from app.modelos import Cliente, Empresa, Evento, Produto, Sessao, Usuario
 from app.permissoes import PERMISSOES, Permissao
 
 COOKIE = "tino_sessao"
@@ -27,6 +29,33 @@ class Acesso:
     db: Session
     empresa: Empresa
     usuario: Usuario
+
+    def pode(self, permissao: Permissao) -> bool:
+        return permissao in PERMISSOES[self.usuario.papel]
+
+    def achar[T: Base](self, modelo: type[T], id_: UUID, nome: str, *, travar: bool = False) -> T:
+        """Responde 404 igual para o que não existe e para o que é de outra empresa."""
+        achado = self.db.get(
+            modelo, (self.empresa.id, id_), with_for_update=travar, populate_existing=travar
+        )
+        if achado is None:
+            raise HTTPException(404, f"{nome} não encontrado.")
+        return achado
+
+    def mudar(self, alvo: Usuario | Produto | Cliente, nome: str, dados: BaseModel) -> bool:
+        """Aplica só o que veio e é diferente, e grava no histórico. Falso se nada mudou."""
+        depois = {
+            campo: valor
+            for campo, valor in dados.model_dump(exclude_none=True).items()
+            if valor != getattr(alvo, campo)
+        }
+        if not depois:
+            return False
+        antes = {campo: getattr(alvo, campo) for campo in depois}
+        for campo, valor in depois.items():
+            setattr(alvo, campo, valor)
+        self.registrar("mudou", nome, alvo.id, antes=antes, depois=depois)
+        return True
 
     def registrar(
         self,
@@ -45,8 +74,8 @@ class Acesso:
                 acao=acao,
                 alvo=alvo,
                 alvo_id=alvo_id,
-                antes=antes,
-                depois=depois,
+                antes=to_jsonable_python(antes),
+                depois=to_jsonable_python(depois),
             )
         )
 
@@ -91,7 +120,7 @@ class Exigir:
             acesso = _ler_sessao(db, request.cookies.get(COOKIE))
             if acesso is None:
                 raise HTTPException(401, "Entre para continuar.")
-            if self.permissao and self.permissao not in PERMISSOES[acesso.usuario.papel]:
+            if self.permissao and not acesso.pode(self.permissao):
                 raise HTTPException(403, "Seu perfil não pode fazer isso.")
             yield acesso
 

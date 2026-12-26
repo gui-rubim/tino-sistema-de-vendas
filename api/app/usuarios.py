@@ -97,34 +97,19 @@ def _travar_gerentes(db: Session) -> set[UUID]:
 
 @rotas.patch("/{usuario_id}", responses={404: {"model": Erro}, 409: {"model": Erro}})
 def mudar(usuario_id: UUID, dados: UsuarioMudado, acesso: Gerente) -> UsuarioVisto:
-    db = acesso.db
-    gerentes = _travar_gerentes(db)
-    usuario = db.get(
-        Usuario, (acesso.empresa.id, usuario_id), with_for_update=True, populate_existing=True
-    )
-    if usuario is None:
-        raise HTTPException(404, "Usuário não encontrado.")
-
-    depois = {
-        campo: valor
-        for campo, valor in dados.model_dump(exclude_none=True).items()
-        if valor != getattr(usuario, campo)
-    }
-    if not depois:
+    gerentes = _travar_gerentes(acesso.db)
+    usuario = acesso.achar(Usuario, usuario_id, "Usuário", travar=True)
+    if not acesso.mudar(usuario, "usuario", dados):
         return UsuarioVisto.model_validate(usuario)
 
-    antes = {campo: getattr(usuario, campo) for campo in depois}
-    for campo, valor in depois.items():
-        setattr(usuario, campo, valor)
     continua_gerente = usuario.ativo and usuario.papel == Papel.GERENTE
     if gerentes == {usuario.id} and not continua_gerente:
         raise HTTPException(409, "A empresa precisa de pelo menos um gerente ativo.")
 
     if not usuario.ativo:
-        db.execute(
+        acesso.db.execute(
             delete(Sessao).where(
                 Sessao.empresa_id == acesso.empresa.id, Sessao.usuario_id == usuario.id
             )
         )
-    acesso.registrar("mudou", "usuario", usuario.id, antes=antes, depois=depois)
     return UsuarioVisto.model_validate(usuario)

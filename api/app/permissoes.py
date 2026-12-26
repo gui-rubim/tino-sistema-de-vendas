@@ -12,6 +12,7 @@ class Permissao(StrEnum):
     COMPRAR = "comprar"
     CONTAS_E_COBRANCA = "contas_e_cobranca"
     HISTORICO_E_USUARIOS = "historico_e_usuarios"
+    EDITAR_CADASTROS = "editar_cadastros"
 
 
 PERMISSOES: dict[Papel, frozenset[Permissao]] = {

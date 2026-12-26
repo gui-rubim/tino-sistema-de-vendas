@@ -133,10 +133,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/produtos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar */
+        get: operations["listar_api_produtos_get"];
+        put?: never;
+        /** Criar */
+        post: operations["criar_api_produtos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{produto_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_produtos__produto_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mudar */
+        patch: operations["mudar_api_produtos__produto_id__patch"];
+        trace?: never;
+    };
+    "/api/produtos/{produto_id}/ajustes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajustar
+         * @description Para o que o sistema não viu: quebra, perda, contagem que não bateu.
+         */
+        post: operations["ajustar_api_produtos__produto_id__ajustes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{produto_id}/movimentacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Movimentacoes
+         * @description Da mais nova para a mais antiga.
+         */
+        get: operations["movimentacoes_api_produtos__produto_id__movimentacoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar */
+        get: operations["listar_api_clientes_get"];
+        put?: never;
+        /** Criar */
+        post: operations["criar_api_clientes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_clientes__cliente_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mudar */
+        patch: operations["mudar_api_clientes__cliente_id__patch"];
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}/precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Precos
+         * @description Todos os produtos, cada um com o preço que vale para este cliente.
+         */
+        get: operations["listar_precos_api_clientes__cliente_id__precos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}/precos/{produto_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definir Preco */
+        put: operations["definir_preco_api_clientes__cliente_id__precos__produto_id__put"];
+        post?: never;
+        /**
+         * Voltar Ao Padrao
+         * @description Tira o preço próprio. O cliente volta a pagar o preço padrão.
+         */
+        delete: operations["voltar_ao_padrao_api_clientes__cliente_id__precos__produto_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Ajuste */
+        Ajuste: {
+            /**
+             * Quantidade
+             * @description Negativa quando sai.
+             */
+            quantidade: number;
+            medida: components["schemas"]["Medida"];
+            /** Motivo */
+            motivo: string;
+        };
+        /**
+         * ClienteMudado
+         * @description Só muda o que for enviado.
+         */
+        ClienteMudado: {
+            /** Nome */
+            nome?: string | null;
+            /** Contato */
+            contato?: string | null;
+            /** Limite De Credito */
+            limite_de_credito?: number | string | null;
+            /** Prazo Em Dias */
+            prazo_em_dias?: number | null;
+            /** Observacao */
+            observacao?: string | null;
+            /** Ativo */
+            ativo?: boolean | null;
+        };
+        /** ClienteNovo */
+        ClienteNovo: {
+            /** Nome */
+            nome: string;
+            /**
+             * Contato
+             * @default
+             */
+            contato: string;
+            /**
+             * Limite De Credito
+             * @default 0
+             */
+            limite_de_credito: number | string;
+            /**
+             * Prazo Em Dias
+             * @default 0
+             */
+            prazo_em_dias: number;
+            /**
+             * Observacao
+             * @default
+             */
+            observacao: string;
+        };
+        /** ClienteVisto */
+        ClienteVisto: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Contato */
+            contato: string;
+            /** Limite De Credito */
+            limite_de_credito: string;
+            /** Prazo Em Dias */
+            prazo_em_dias: number;
+            /** Observacao */
+            observacao: string;
+            /** Ativo */
+            ativo: boolean;
+        };
+        /**
+         * EmEmbalagens
+         * @description 27 unidades, em caixa com 12, são 2 embalagens e 3 soltas.
+         */
+        EmEmbalagens: {
+            /** Embalagens */
+            embalagens: number;
+            /** Soltas */
+            soltas: number;
+        };
         /** EmpresaAtual */
         EmpresaAtual: {
             /** Nome */
@@ -159,6 +396,19 @@ export interface components {
         Erro: {
             /** Detail */
             detail: string;
+        };
+        /**
+         * EstoqueVisto
+         * @description Em unidades. O disponível também vem em embalagens, para mostrar os dois.
+         */
+        EstoqueVisto: {
+            /** Fisico */
+            fisico: number;
+            /** Reservado */
+            reservado: number;
+            /** Disponivel */
+            disponivel: number;
+            disponivel_em_embalagens: components["schemas"]["EmEmbalagens"];
         };
         /** Eu */
         Eu: {
@@ -209,6 +459,52 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * Medida
+         * @enum {string}
+         */
+        Medida: "unidade" | "embalagem";
+        /** MovimentacaoVista */
+        MovimentacaoVista: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            tipo: components["schemas"]["TipoDeMovimentacao"];
+            /** Quantidade */
+            quantidade: number;
+            /** Motivo */
+            motivo: string;
+            /** Quem */
+            quem: string | null;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+        };
+        /** Pagina[ClienteVisto] */
+        Pagina_ClienteVisto_: {
+            /** Itens */
+            itens: components["schemas"]["ClienteVisto"][];
+            /** Total */
+            total: number;
+        };
+        /** Pagina[PrecoVisto] */
+        Pagina_PrecoVisto_: {
+            /** Itens */
+            itens: components["schemas"]["PrecoVisto"][];
+            /** Total */
+            total: number;
+        };
+        /** Pagina[ProdutoVisto] */
+        Pagina_ProdutoVisto_: {
+            /** Itens */
+            itens: components["schemas"]["ProdutoVisto"][];
+            /** Total */
+            total: number;
+        };
+        /**
          * Papel
          * @enum {string}
          */
@@ -217,7 +513,129 @@ export interface components {
          * Permissao
          * @enum {string}
          */
-        Permissao: "ver_clientes_e_precos" | "editar_pedido" | "aprovar_pedido" | "liberar_pedido" | "mover_estoque" | "comprar" | "contas_e_cobranca" | "historico_e_usuarios";
+        Permissao: "ver_clientes_e_precos" | "editar_pedido" | "aprovar_pedido" | "liberar_pedido" | "mover_estoque" | "comprar" | "contas_e_cobranca" | "historico_e_usuarios" | "editar_cadastros";
+        /** PrecoNovo */
+        PrecoNovo: {
+            /** Preco */
+            preco: number | string;
+        };
+        /** PrecoVisto */
+        PrecoVisto: {
+            /**
+             * Produto Id
+             * Format: uuid
+             */
+            produto_id: string;
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Preco
+             * @description O que vale para este cliente.
+             */
+            preco: string;
+            /** Preco Padrao */
+            preco_padrao: string;
+            /**
+             * Proprio
+             * @description Se o cliente tem um preço só dele.
+             */
+            proprio: boolean;
+        };
+        /**
+         * ProdutoMudado
+         * @description Só muda o que for enviado. O saldo não está aqui: ele só muda por movimentação.
+         */
+        ProdutoMudado: {
+            /** Codigo */
+            codigo?: string | null;
+            /** Nome */
+            nome?: string | null;
+            /** Unidade */
+            unidade?: string | null;
+            /** Embalagem */
+            embalagem?: string | null;
+            /** Unidades Por Embalagem */
+            unidades_por_embalagem?: number | null;
+            /** Preco */
+            preco?: number | string | null;
+            /** Custo */
+            custo?: number | string | null;
+            /** Estoque De Seguranca */
+            estoque_de_seguranca?: number | null;
+            /** Ativo */
+            ativo?: boolean | null;
+        };
+        /** ProdutoNovo */
+        ProdutoNovo: {
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Unidade
+             * @default unidade
+             */
+            unidade: string;
+            /**
+             * Embalagem
+             * @default caixa
+             */
+            embalagem: string;
+            /**
+             * Unidades Por Embalagem
+             * @default 1
+             */
+            unidades_por_embalagem: number;
+            /** Preco */
+            preco: number | string;
+            /** Custo */
+            custo: number | string;
+            /**
+             * Estoque De Seguranca
+             * @default 0
+             */
+            estoque_de_seguranca: number;
+            /**
+             * Estoque Inicial
+             * @default 0
+             */
+            estoque_inicial: number;
+        };
+        /** ProdutoVisto */
+        ProdutoVisto: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /** Unidade */
+            unidade: string;
+            /** Embalagem */
+            embalagem: string;
+            /** Unidades Por Embalagem */
+            unidades_por_embalagem: number;
+            /**
+             * Preco
+             * @description Vazio para quem não pode ver preços.
+             */
+            preco: string | null;
+            /**
+             * Custo
+             * @description Vazio para quem não pode comprar.
+             */
+            custo: string | null;
+            /** Estoque De Seguranca */
+            estoque_de_seguranca: number;
+            /** Ativo */
+            ativo: boolean;
+            estoque: components["schemas"]["EstoqueVisto"];
+        };
         /** Saude */
         Saude: {
             /**
@@ -228,6 +646,11 @@ export interface components {
             /** Hora Do Banco */
             hora_do_banco: string | null;
         };
+        /**
+         * TipoDeMovimentacao
+         * @enum {string}
+         */
+        TipoDeMovimentacao: "entrada_inicial" | "ajuste";
         /**
          * UsuarioMudado
          * @description Só muda o que for enviado.
@@ -620,6 +1043,790 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_produtos_get: {
+        parameters: {
+            query?: {
+                busca?: string;
+                ativo?: boolean | null;
+                pagina?: number;
+                por_pagina?: number;
+                /** @description Só os que estão abaixo do estoque de segurança. */
+                faltando?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pagina_ProdutoVisto_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_api_produtos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProdutoNovo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProdutoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_api_produtos__produto_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProdutoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mudar_api_produtos__produto_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProdutoMudado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProdutoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajustar_api_produtos__produto_id__ajustes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ajuste"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    movimentacoes_api_produtos__produto_id__movimentacoes_get: {
+        parameters: {
+            query?: {
+                /** @description Id da última já vista. */
+                antes_de?: string | null;
+                limite?: number;
+            };
+            header?: never;
+            path: {
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimentacaoVista"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_clientes_get: {
+        parameters: {
+            query?: {
+                busca?: string;
+                ativo?: boolean | null;
+                pagina?: number;
+                por_pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pagina_ClienteVisto_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_api_clientes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteNovo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_api_clientes__cliente_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mudar_api_clientes__cliente_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteMudado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_precos_api_clientes__cliente_id__precos_get: {
+        parameters: {
+            query?: {
+                busca?: string;
+                ativo?: boolean | null;
+                pagina?: number;
+                por_pagina?: number;
+            };
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pagina_PrecoVisto_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definir_preco_api_clientes__cliente_id__precos__produto_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrecoNovo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voltar_ao_padrao_api_clientes__cliente_id__precos__produto_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
