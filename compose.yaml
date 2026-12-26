@@ -1,0 +1,71 @@
+name: tino
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment: &banco
+      POSTGRES_DB: tino
+      POSTGRES_USER: tino
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-tino}
+    volumes:
+      - dados:/var/lib/postgresql
+    healthcheck: &banco_pronto
+      # Pela rede, porque na primeira subida o banco abre e fecha só no soquete local.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tino", "-d", "tino"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: api
+      target: producao
+    environment:
+      DATABASE_URL: postgresql://tino:${DB_PASSWORD:-tino}@db:5432/tino
+    ports:
+      - "127.0.0.1:${PORTA_API:-8000}:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/saude', timeout=6)"]
+      interval: 5s
+      timeout: 8s
+      retries: 12
+
+  site:
+    build: frontend
+    ports:
+      - "127.0.0.1:${PORTA:-8090}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # docker compose run --build --rm testes
+  testes:
+    profiles: [testes]
+    build:
+      context: api
+      target: testes
+    environment:
+      DATABASE_URL: postgresql://tino:tino@db-testes:5432/tino
+    depends_on:
+      db-testes:
+        condition: service_healthy
+
+  # Banco só dos testes. Fica na memória e some ao desligar.
+  db-testes:
+    profiles: [testes]
+    image: postgres:18-alpine
+    environment:
+      <<: *banco
+      POSTGRES_PASSWORD: tino
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck: *banco_pronto
+
+volumes:
+  dados:
