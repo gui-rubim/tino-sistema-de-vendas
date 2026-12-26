@@ -18,6 +18,8 @@ from app.banco import criar_engine, informar_empresa
 from app.config import Config, ConfigDoDono
 from app.empresas import criar_empresa
 from app.estoque import abrir_estoque
+from app.exemplo import encher
+from app.ia import FalhaDaIA, ItemLido, MensagemLida, Resposta
 from app.main import criar_app
 from app.modelos import (
     Cliente,
@@ -48,6 +50,46 @@ CAMINHO = {
 
 def nova_chave(chave: str | None = None) -> dict[str, str]:
     return {"Idempotency-Key": chave or uuid4().hex}
+
+
+class LeitorFalso:
+    """No lugar da IA. Devolve o que o teste combinou para cada texto, ou nenhum item."""
+
+    def __init__(self) -> None:
+        self.combinado: dict[str, MensagemLida | FalhaDaIA] = {}
+        self.chamadas: list[str] = []
+
+    def ler(self, texto: str) -> Resposta:
+        self.chamadas.append(texto)
+        feito = self.combinado.get(texto, lida())
+        if isinstance(feito, FalhaDaIA):
+            raise feito
+        return Resposta(lida=feito, modelo="falso", tokens=100, duracao_ms=1)
+
+
+def item(
+    trecho: str,
+    descricao: str,
+    quantidade: float | None = None,
+    unidade: str | None = None,
+    preco_citado: str | None = None,
+) -> ItemLido:
+    return ItemLido(
+        trecho=trecho,
+        descricao=descricao,
+        quantidade=quantidade,
+        unidade=unidade,
+        preco_citado=preco_citado,
+    )
+
+
+def lida(
+    *itens: ItemLido,
+    entrega: str | None = None,
+    observacao: str | None = None,
+    repetir: str | None = None,
+) -> MensagemLida:
+    return MensagemLida(itens=list(itens), entrega=entrega, observacao=observacao, repetir=repetir)
 
 
 @dataclass
@@ -105,6 +147,17 @@ class EmpresaDeTeste:
         assert pedido["status"] == status
         return pedido
 
+    def receber(self, texto: str, cliente_id: object = None) -> dict[str, Any]:
+        """Recebe a mensagem e espera a leitura, como a tela faria."""
+        corpo = {"cliente_id": str(cliente_id or self.comprador.id), "texto": texto}
+        resposta = self.cliente().post("/api/mensagens", json=corpo, headers=nova_chave())
+        assert resposta.status_code == 201, resposta.text
+        return self.ler_agora(resposta.json()["id"])
+
+    def ler_agora(self, mensagem_id: str) -> dict[str, Any]:
+        self.app.state.trabalhador.trabalhar()
+        return dict(self.cliente().get(f"/api/mensagens/{mensagem_id}").json())
+
 
 class CriarEmpresa(Protocol):
     def __call__(self, *, vence_em: datetime | None = None) -> EmpresaDeTeste: ...
@@ -129,15 +182,31 @@ def dono(_banco_pronto: None) -> Iterator[Engine]:
 
 
 @pytest.fixture(scope="session")
-def app(_banco_pronto: None) -> Iterator[FastAPI]:
-    # Sem limite de cópias, que atrapalharia os outros testes. Ele tem os testes dele.
-    app = criar_app(
-        Config(
-            endereco_do_site="https://site.exemplo",
-            copias_por_hora=1_000_000,
-            copias_ao_mesmo_tempo=1_000_000,
-        )
-    )
+def ia() -> LeitorFalso:
+    return LeitorFalso()
+
+
+def sem_limites(**mudanca: Any) -> Config:
+    """Os limites atrapalhariam os outros testes. Cada um tem os testes dele."""
+    muito = 1_000_000_000
+    return Config(
+        endereco_do_site="https://site.exemplo",
+        copias_por_hora=muito,
+        copias_ao_mesmo_tempo=muito,
+        groq_api_key=None,
+        leituras_por_dia=muito,
+        leituras_por_visitante=muito,
+        novas_tentativas_por_dia=muito,
+        tokens_por_dia=muito,
+        chamadas_por_minuto=muito,
+        tokens_por_minuto=muito,
+    ).model_copy(update=mudanca)
+
+
+@pytest.fixture(scope="session")
+def app(_banco_pronto: None, ia: LeitorFalso) -> Iterator[FastAPI]:
+    app = criar_app(sem_limites(), ia)
+    app.state.ia = ia
     yield app
     app.state.engine.dispose()
 
@@ -217,3 +286,13 @@ def empresa(nova_empresa: CriarEmpresa) -> EmpresaDeTeste:
 @pytest.fixture
 def outra(nova_empresa: CriarEmpresa) -> EmpresaDeTeste:
     return nova_empresa()
+
+
+@pytest.fixture
+def cheia(app: FastAPI, nova_empresa: CriarEmpresa) -> EmpresaDeTeste:
+    """Com os cadastros e as vendas da distribuidora inventada."""
+    empresa = nova_empresa()
+    with Session(app.state.engine) as db, db.begin():
+        informar_empresa(db, empresa.empresa.id)
+        encher(db, empresa.empresa.id)
+    return empresa

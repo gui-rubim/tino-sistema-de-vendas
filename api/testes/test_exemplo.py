@@ -19,17 +19,8 @@ from app.modelos import (
     Produto,
     StatusDoPedido,
 )
-from testes.conftest import CriarEmpresa, EmpresaDeTeste
+from testes.conftest import CriarEmpresa, EmpresaDeTeste, LeitorFalso, item, lida, nova_chave
 from testes.test_estoque import conferir_saldos
-
-
-@pytest.fixture
-def cheia(app: FastAPI, nova_empresa: CriarEmpresa) -> EmpresaDeTeste:
-    empresa = nova_empresa()
-    with Session(app.state.engine) as db, db.begin():
-        informar_empresa(db, empresa.empresa.id)
-        encher(db, empresa.empresa.id)
-    return empresa
 
 
 def test_distribuidora_inventada(app: FastAPI, dono: Engine, cheia: EmpresaDeTeste) -> None:
@@ -153,8 +144,9 @@ def test_contatos_nao_existem_de_verdade() -> None:
 
 
 def test_apagar_empresa_apaga_tudo_dela_e_so_dela(
-    dono: Engine, cheia: EmpresaDeTeste, outra: EmpresaDeTeste
+    dono: Engine, cheia: EmpresaDeTeste, outra: EmpresaDeTeste, ia: LeitorFalso
 ) -> None:
+    ia.combinado["2 canetas estranhas"] = lida(item("2 canetas estranhas", "caneta estranha", 2))
     tabelas = [tabela for tabela in Base.metadata.sorted_tables if "empresa_id" in tabela.c]
 
     def linhas(alvo: EmpresaDeTeste) -> dict[str, int]:
@@ -170,6 +162,13 @@ def test_apagar_empresa_apaga_tudo_dela_e_so_dela(
             }
 
     cheia.pedido_em(StatusDoPedido.APROVADO)
+    mensagem = cheia.receber("2 canetas estranhas")
+    resposta = {"item_id": mensagem["itens"][0]["id"], "produto_id": str(cheia.produto.id)}
+    caminho = f"/api/mensagens/{mensagem['id']}/respostas"
+    assert cheia.cliente().post(caminho, json={"respostas": [resposta]}).is_success
+    # Mais uma, que fica na fila da IA.
+    corpo = {"cliente_id": str(cheia.comprador.id), "texto": "2 canetas"}
+    assert cheia.cliente().post("/api/mensagens", json=corpo, headers=nova_chave()).is_success
     da_outra = linhas(outra)
     assert all(linhas(cheia).values()), "O teste precisa de dados em todas as tabelas."
 

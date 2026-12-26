@@ -12,8 +12,9 @@ from app.modelos import Evento, Papel, Sessao, Usuario
 from app.preparar_banco import ALEMBIC, PODERES_DEMAIS, USUARIO_DA_API
 from testes.conftest import EmpresaDeTeste
 
-# A empresa é descoberta pela sessão, então a sessão precisa ser lida antes da separação.
-FORA_DA_SEPARACAO = {"sessoes"}
+# A empresa é descoberta pela sessão, então a sessão precisa ser lida antes da separação. E a fila
+# da IA atende todas as empresas: por isso só guarda identificadores.
+FORA_DA_SEPARACAO = {"sessoes", "fila_ia"}
 
 
 def test_toda_tabela_com_empresa_tem_separacao_ligada(dono: Engine) -> None:

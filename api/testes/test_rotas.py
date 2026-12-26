@@ -5,6 +5,7 @@ Rota nova entra aqui sozinha. Se ela precisar de algo que o teste não conhece, 
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, NamedTuple
 from uuid import uuid4
 
@@ -15,12 +16,23 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from sqlalchemy import Engine, text
 
+from app import mensagens
 from app.acesso import Exigir
+from app.exemplo_dados import MENSAGENS
 from app.main import criar_app
 from app.modelos import Papel, StatusDoPedido
 from app.permissoes import PERMISSOES, Permissao
-from testes.conftest import CriarEmpresa, EmpresaDeTeste, navegador, nova_chave
+from testes.conftest import (
+    CriarEmpresa,
+    EmpresaDeTeste,
+    LeitorFalso,
+    item,
+    lida,
+    navegador,
+    nova_chave,
+)
 
+PDF = (Path(mensagens.__file__).parent / "exemplos" / "lista-de-compras.pdf").read_bytes()
 LIVRE = "livre"
 SO_ENTRAR = "só entrar"
 
@@ -63,6 +75,17 @@ EXIGE: dict[tuple[str, str], Permissao | str] = {
     ("POST", "/api/pedidos/{pedido_id}/separar"): Permissao.MOVER_ESTOQUE,
     ("POST", "/api/pedidos/{pedido_id}/entregar"): Permissao.MOVER_ESTOQUE,
     ("POST", "/api/pedidos/{pedido_id}/cancelar"): Permissao.EDITAR_PEDIDO,
+    ("GET", "/api/mensagens"): Permissao.EDITAR_PEDIDO,
+    ("POST", "/api/mensagens"): Permissao.EDITAR_PEDIDO,
+    ("POST", "/api/mensagens/pdf"): Permissao.EDITAR_PEDIDO,
+    ("GET", "/api/mensagens/exemplos"): Permissao.EDITAR_PEDIDO,
+    ("POST", "/api/mensagens/exemplos"): Permissao.EDITAR_PEDIDO,
+    ("GET", "/api/mensagens/{mensagem_id}"): Permissao.EDITAR_PEDIDO,
+    ("POST", "/api/mensagens/{mensagem_id}/ler"): Permissao.EDITAR_PEDIDO,
+    ("POST", "/api/mensagens/{mensagem_id}/respostas"): Permissao.EDITAR_PEDIDO,
+    ("POST", "/api/mensagens/{mensagem_id}/pedido"): Permissao.EDITAR_PEDIDO,
+    ("GET", "/api/clientes/{cliente_id}/apelidos"): Permissao.EDITAR_PEDIDO,
+    ("DELETE", "/api/clientes/{cliente_id}/apelidos/{apelido_id}"): Permissao.EDITAR_PEDIDO,
     ("GET", "/api/contas"): Permissao.CONTAS_E_COBRANCA,
     ("POST", "/api/contas/{conta_id}/pagar"): Permissao.CONTAS_E_COBRANCA,
     # Cada parte do painel só vem para quem pode (test_contas.py).
@@ -98,6 +121,9 @@ CORPOS: dict[tuple[str, str], dict[str, Any]] = {
     ("PUT", "/api/clientes/{cliente_id}/precos/{produto_id}"): {"preco": "7.00"},
     ("POST", "/api/contas/{conta_id}/pagar"): {},
     ("POST", "/api/demonstracao/recomecar"): {},
+    ("POST", "/api/mensagens/exemplos"): {"exemplo": "de-sempre"},
+    ("POST", "/api/mensagens/{mensagem_id}/ler"): {},
+    ("POST", "/api/mensagens/{mensagem_id}/pedido"): {},
 }
 
 
@@ -111,6 +137,8 @@ class Rota(NamedTuple):
             return None
         if self.caminho.startswith("/api/pedidos"):
             return alvo.corpo_do_pedido(self)
+        if self.caminho in alvo.corpos:
+            return alvo.corpos[self.caminho]
         assert (self.metodo, self.caminho) in CORPOS, f"Ponha em CORPOS um exemplo para {self}"
         return CORPOS[self.metodo, self.caminho]
 
@@ -130,6 +158,39 @@ class Alvo:
         if "{conta_id}" in rota.caminho:
             (conta,) = empresa.cliente().get("/api/contas").json()["itens"]
             self.ids["conta_id"] = conta["id"]
+
+        de_quem = {"cliente_id": str(empresa.comprador.id)}
+        self.corpos: dict[str, dict[str, Any]] = {
+            "/api/mensagens": de_quem | {"texto": "2 canetas"},
+            "/api/mensagens/pdf": de_quem,
+        }
+        if rota.caminho == "/api/mensagens/exemplos":
+            empresa.cliente().post("/api/clientes", json={"nome": MENSAGENS["de-sempre"].cliente})
+        if "{mensagem_id}" in rota.caminho or "{apelido_id}" in rota.caminho:
+            self._receber_mensagem(empresa)
+
+    def _receber_mensagem(self, empresa: EmpresaDeTeste) -> None:
+        """Uma mensagem lida e sem dúvida, e um apelido aprendido em outra."""
+        ia: LeitorFalso = empresa.app.state.ia
+        vago, certo = "quero aquele negocinho", f"2 {empresa.produto.codigo}"
+        ia.combinado[vago] = lida(item(vago, "aquele negocinho"))
+        ia.combinado[certo] = lida(item(certo, "caneta", 2))
+        mensagem = empresa.receber(vago)
+        resposta = {
+            "item_id": mensagem["itens"][0]["id"],
+            "produto_id": str(empresa.produto.id),
+            "quantidade": 1,
+        }
+        caminho = f"/api/mensagens/{mensagem['id']}/respostas"
+        assert empresa.cliente().post(caminho, json={"respostas": [resposta]}).is_success
+        apelidos = empresa.cliente().get(f"/api/clientes/{empresa.comprador.id}/apelidos").json()
+        self.ids["apelido_id"] = apelidos[0]["id"]
+
+        mensagem = empresa.receber(certo)
+        self.ids["mensagem_id"] = mensagem["id"]
+        self.corpos["/api/mensagens/{mensagem_id}/respostas"] = {
+            "respostas": [{"item_id": mensagem["itens"][0]["id"], "quantidade": 3}]
+        }
 
     def corpo_do_pedido(self, rota: Rota) -> dict[str, Any]:
         pedido = {
@@ -165,7 +226,11 @@ def empresa(rota: Rota, nova_empresa: CriarEmpresa) -> EmpresaDeTeste:
 
 def _chamar(cliente: TestClient, rota: Rota, ids: dict[str, Any], corpo: Any) -> Response:
     caminho = rota.caminho.format(**ids)
-    resposta: Response = cliente.request(rota.metodo, caminho, json=corpo, headers=nova_chave())
+    if rota.caminho.endswith("/pdf"):
+        cabecalho = {"Content-Type": "application/pdf"} | nova_chave()
+        resposta: Response = cliente.post(caminho, params=corpo, content=PDF, headers=cabecalho)
+    else:
+        resposta = cliente.request(rota.metodo, caminho, json=corpo, headers=nova_chave())
     return resposta
 
 
