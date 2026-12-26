@@ -4,7 +4,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
-from app import clientes, entrada, estoque, historico, produtos, saude, usuarios
+from app import (
+    clientes,
+    contas,
+    entrada,
+    estoque,
+    historico,
+    painel,
+    pedidos,
+    produtos,
+    saude,
+    usuarios,
+)
 from app.banco import criar_engine
 from app.config import Config
 from app.protecao import proteger
@@ -32,6 +43,17 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.state.endereco_do_site = config.endereco_do_site
     app.state.transacoes = sessionmaker(engine, expire_on_commit=False)
     app.middleware("http")(proteger)
-    for modulo in (saude, entrada, usuarios, historico, produtos, estoque, clientes):
+    for modulo in (
+        saude,
+        entrada,
+        painel,
+        pedidos,
+        contas,
+        clientes,
+        produtos,
+        estoque,
+        usuarios,
+        historico,
+    ):
         app.include_router(modulo.rotas, prefix="/api")
     return app

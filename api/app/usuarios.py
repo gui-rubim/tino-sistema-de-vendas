@@ -90,7 +90,7 @@ def _travar_gerentes(db: Session) -> set[UUID]:
             select(Usuario.id)
             .where(Usuario.papel == Papel.GERENTE, Usuario.ativo)
             .order_by(Usuario.id)
-            .with_for_update()
+            .with_for_update(key_share=True)
         )
     )
 

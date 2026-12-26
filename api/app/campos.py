@@ -65,6 +65,9 @@ TextoLongo = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=1000), AfterValidator(_com_linhas)
 ]
 Dinheiro = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2), _Centavos]
+Porcentagem = Annotated[Decimal, Field(ge=0, le=100, decimal_places=2), _Centavos]
+# Só para mostrar: uma soma vazia vem do banco como "0", e a tela espera "0.00".
+Reais = Annotated[Decimal, _Centavos]
 Preco = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2), _Centavos]
 SenhaNova = Annotated[str, StringConstraints(min_length=10, max_length=128)]
 

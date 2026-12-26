@@ -11,9 +11,12 @@ class Filtro(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     busca: TextoCurto = ""
-    ativo: bool | None = None
     pagina: int = Field(1, ge=1, le=10_000)
     por_pagina: int = Field(50, ge=1, le=100)
+
+
+class FiltroDeCadastro(Filtro):
+    ativo: bool | None = None
 
 
 class Pagina[T](BaseModel):

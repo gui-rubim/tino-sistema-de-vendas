@@ -7,10 +7,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.acesso import Acesso, exigir
-from app.campos import Dinheiro, Erro, Nome, Preco, TextoCurto, TextoLongo
-from app.listas import Filtro, Pagina, contem, paginar
+from app.campos import Dinheiro, Erro, Nome, Preco, Reais, TextoCurto, TextoLongo
+from app.listas import FiltroDeCadastro, Pagina, contem, paginar
 from app.modelos import Cliente, PrecoDoCliente, Produto
 from app.permissoes import Permissao
+from app.vendas import credito_usado
 
 rotas = APIRouter(
     prefix="/clientes",
@@ -58,6 +59,12 @@ class ClienteMudado(BaseModel):
     ativo: bool | None = None
 
 
+class Credito(BaseModel):
+    limite: Reais
+    usado: Reais = Field(description="Contas abertas mais pedidos aprovados e não entregues.")
+    disponivel: Reais = Field(description="Negativo se o gerente liberou acima do limite.")
+
+
 class PrecoVisto(BaseModel):
     produto_id: UUID
     codigo: str
@@ -74,7 +81,7 @@ class PrecoNovo(BaseModel):
 
 
 @rotas.get("")
-def listar(filtro: Annotated[Filtro, Query()], acesso: Leitura) -> Pagina[ClienteVisto]:
+def listar(filtro: Annotated[FiltroDeCadastro, Query()], acesso: Leitura) -> Pagina[ClienteVisto]:
     consulta = select(Cliente).order_by(Cliente.nome, Cliente.id)
     if filtro.busca:
         consulta = consulta.where(contem(filtro.busca, Cliente.nome, Cliente.contato))
@@ -107,6 +114,17 @@ def mudar(cliente_id: UUID, dados: ClienteMudado, acesso: Cadastro) -> ClienteVi
     return ClienteVisto.model_validate(cliente)
 
 
+@rotas.get("/{cliente_id}/credito", responses={404: {"model": Erro}})
+def ver_credito(cliente_id: UUID, acesso: Leitura) -> Credito:
+    cliente = acesso.achar(Cliente, cliente_id, "Cliente")
+    usado = credito_usado(acesso.db, cliente)
+    return Credito(
+        limite=cliente.limite_de_credito,
+        usado=usado,
+        disponivel=cliente.limite_de_credito - usado,
+    )
+
+
 def _ver_preco(produto: Produto, proprio: Decimal | None) -> PrecoVisto:
     return PrecoVisto(
         produto_id=produto.id,
@@ -120,7 +138,7 @@ def _ver_preco(produto: Produto, proprio: Decimal | None) -> PrecoVisto:
 
 @rotas.get("/{cliente_id}/precos", responses={404: {"model": Erro}})
 def listar_precos(
-    cliente_id: UUID, filtro: Annotated[Filtro, Query()], acesso: Leitura
+    cliente_id: UUID, filtro: Annotated[FiltroDeCadastro, Query()], acesso: Leitura
 ) -> Pagina[PrecoVisto]:
     """Todos os produtos, cada um com o preço que vale para este cliente."""
     acesso.achar(Cliente, cliente_id, "Cliente")

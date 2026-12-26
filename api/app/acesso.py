@@ -15,12 +15,16 @@ from pydantic import BaseModel
 from pydantic_core import to_jsonable_python
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.sql.selectable import ForUpdateParameter
 
 from app.banco import Base, informar_empresa
 from app.modelos import Cliente, Empresa, Evento, Produto, Sessao, Usuario
 from app.permissoes import PERMISSOES, Permissao
 
 COOKIE = "tino_sessao"
+# Segura a linha contra outra mudança, mas não contra quem só aponta para ela. Com a trava mais
+# forte, gravar a conta de um cliente esperaria a aprovação de outro pedido dele, e vice-versa.
+TRAVA: ForUpdateParameter = {"key_share": True}
 EMPRESA_VALE = or_(Empresa.vence_em.is_(None), Empresa.vence_em > func.now())
 
 
@@ -36,7 +40,10 @@ class Acesso:
     def achar[T: Base](self, modelo: type[T], id_: UUID, nome: str, *, travar: bool = False) -> T:
         """Responde 404 igual para o que não existe e para o que é de outra empresa."""
         achado = self.db.get(
-            modelo, (self.empresa.id, id_), with_for_update=travar, populate_existing=travar
+            modelo,
+            (self.empresa.id, id_),
+            with_for_update=TRAVA if travar else None,
+            populate_existing=travar,
         )
         if achado is None:
             raise HTTPException(404, f"{nome} não encontrado.")

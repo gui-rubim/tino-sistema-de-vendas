@@ -78,42 +78,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/usuarios": {
+    "/api/painel": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Listar */
-        get: operations["listar_api_usuarios_get"];
+        /** Ver */
+        get: operations["ver_api_painel_get"];
         put?: never;
-        /** Criar */
-        post: operations["criar_api_usuarios_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/usuarios/{usuario_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mudar */
-        patch: operations["mudar_api_usuarios__usuario_id__patch"];
-        trace?: never;
-    };
-    "/api/historico": {
+    "/api/pedidos": {
         parameters: {
             query?: never;
             header?: never;
@@ -122,12 +104,262 @@ export interface paths {
         };
         /**
          * Listar
-         * @description Do mais novo para o mais antigo. Os ids seguem a ordem de criação.
+         * @description Do mais novo para o mais antigo. A busca é por número ou cliente.
          */
-        get: operations["listar_api_historico_get"];
+        get: operations["listar_api_pedidos_get"];
+        put?: never;
+        /** Criar */
+        post: operations["criar_api_pedidos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pedidos/{pedido_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_pedidos__pedido_id__get"];
+        /**
+         * Editar
+         * @description Troca o rascunho inteiro e atualiza todos os preços para os de agora.
+         */
+        put: operations["editar_api_pedidos__pedido_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pedidos/{pedido_id}/aprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprovar
+         * @description Reserva o estoque. Se passar do crédito ou do desconto, fica esperando o gerente.
+         */
+        post: operations["aprovar_api_pedidos__pedido_id__aprovar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pedidos/{pedido_id}/liberar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Liberar */
+        post: operations["liberar_api_pedidos__pedido_id__liberar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pedidos/{pedido_id}/separar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Separar */
+        post: operations["separar_api_pedidos__pedido_id__separar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pedidos/{pedido_id}/entregar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entregar
+         * @description Baixa o estoque e cria a conta a receber.
+         */
+        post: operations["entregar_api_pedidos__pedido_id__entregar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pedidos/{pedido_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar
+         * @description Vale até antes da entrega. Devolve a reserva.
+         */
+        post: operations["cancelar_api_pedidos__pedido_id__cancelar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description Quem vence primeiro aparece primeiro. A busca é pelo cliente.
+         */
+        get: operations["listar_api_contas_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas/{conta_id}/pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pagar
+         * @description Registra que o cliente pagou. Libera o crédito dele.
+         */
+        post: operations["pagar_api_contas__conta_id__pagar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar */
+        get: operations["listar_api_clientes_get"];
+        put?: never;
+        /** Criar */
+        post: operations["criar_api_clientes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_clientes__cliente_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mudar */
+        patch: operations["mudar_api_clientes__cliente_id__patch"];
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}/credito": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Credito */
+        get: operations["ver_credito_api_clientes__cliente_id__credito_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}/precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Precos
+         * @description Todos os produtos, cada um com o preço que vale para este cliente.
+         */
+        get: operations["listar_precos_api_clientes__cliente_id__precos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{cliente_id}/precos/{produto_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definir Preco */
+        put: operations["definir_preco_api_clientes__cliente_id__precos__produto_id__put"];
+        post?: never;
+        /**
+         * Voltar Ao Padrao
+         * @description Tira o preço próprio. O cliente volta a pagar o preço padrão.
+         */
+        delete: operations["voltar_ao_padrao_api_clientes__cliente_id__precos__produto_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -209,7 +441,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/clientes": {
+    "/api/usuarios": {
         parameters: {
             query?: never;
             header?: never;
@@ -217,55 +449,17 @@ export interface paths {
             cookie?: never;
         };
         /** Listar */
-        get: operations["listar_api_clientes_get"];
+        get: operations["listar_api_usuarios_get"];
         put?: never;
         /** Criar */
-        post: operations["criar_api_clientes_post"];
+        post: operations["criar_api_usuarios_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/clientes/{cliente_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ver */
-        get: operations["ver_api_clientes__cliente_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mudar */
-        patch: operations["mudar_api_clientes__cliente_id__patch"];
-        trace?: never;
-    };
-    "/api/clientes/{cliente_id}/precos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Listar Precos
-         * @description Todos os produtos, cada um com o preço que vale para este cliente.
-         */
-        get: operations["listar_precos_api_clientes__cliente_id__precos_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/clientes/{cliente_id}/precos/{produto_id}": {
+    "/api/usuarios/{usuario_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -273,14 +467,30 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Definir Preco */
-        put: operations["definir_preco_api_clientes__cliente_id__precos__produto_id__put"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mudar */
+        patch: operations["mudar_api_usuarios__usuario_id__patch"];
+        trace?: never;
+    };
+    "/api/historico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         /**
-         * Voltar Ao Padrao
-         * @description Tira o preço próprio. O cliente volta a pagar o preço padrão.
+         * Listar
+         * @description Do mais novo para o mais antigo. Os ids seguem a ordem de criação.
          */
-        delete: operations["voltar_ao_padrao_api_clientes__cliente_id__precos__produto_id__delete"];
+        get: operations["listar_api_historico_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -363,6 +573,80 @@ export interface components {
             observacao: string;
             /** Ativo */
             ativo: boolean;
+        };
+        /** ContaVista */
+        ContaVista: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Pedido Id
+             * Format: uuid
+             */
+            pedido_id: string;
+            /**
+             * Pedido
+             * @description O número do pedido.
+             */
+            pedido: number;
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Cliente */
+            cliente: string;
+            /** Valor */
+            valor: string;
+            /**
+             * Vencimento
+             * Format: date
+             */
+            vencimento: string;
+            situacao: components["schemas"]["Situacao"];
+            /** Dias De Atraso */
+            dias_de_atraso: number;
+            /** Paga Em */
+            paga_em: string | null;
+        };
+        /** Contas */
+        Contas: {
+            vencidas: components["schemas"]["Soma"];
+            a_vencer: components["schemas"]["Soma"];
+        };
+        /** Credito */
+        Credito: {
+            /** Limite */
+            limite: string;
+            /**
+             * Usado
+             * @description Contas abertas mais pedidos aprovados e não entregues.
+             */
+            usado: string;
+            /**
+             * Disponivel
+             * @description Negativo se o gerente liberou acima do limite.
+             */
+            disponivel: string;
+        };
+        /** DadosDoPedido */
+        DadosDoPedido: {
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Itens */
+            itens: components["schemas"]["ItemNovo"][];
+            /**
+             * Desconto
+             * @default 0.00
+             */
+            desconto: number | string;
+            /** Entrega */
+            entrega?: string | null;
         };
         /**
          * EmEmbalagens
@@ -458,6 +742,44 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** ItemNovo */
+        ItemNovo: {
+            /**
+             * Produto Id
+             * Format: uuid
+             */
+            produto_id: string;
+            /** Quantidade */
+            quantidade: number;
+            /** @default unidade */
+            medida: components["schemas"]["Medida"];
+        };
+        /** ItemVisto */
+        ItemVisto: {
+            /**
+             * Produto Id
+             * Format: uuid
+             */
+            produto_id: string;
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /** Unidade */
+            unidade: string;
+            /** Embalagem */
+            embalagem: string;
+            /**
+             * Quantidade
+             * @description Em unidades.
+             */
+            quantidade: number;
+            em_embalagens: components["schemas"]["EmEmbalagens"];
+            /** Preco */
+            preco: string | null;
+            /** Total */
+            total: string | null;
+        };
         /**
          * Medida
          * @enum {string}
@@ -471,10 +793,23 @@ export interface components {
              */
             id: string;
             tipo: components["schemas"]["TipoDeMovimentacao"];
-            /** Quantidade */
-            quantidade: number;
+            /**
+             * Fisico
+             * @description Quanto mudou no físico, em unidades.
+             */
+            fisico: number;
+            /**
+             * Reservado
+             * @description Quanto mudou no reservado, em unidades.
+             */
+            reservado: number;
             /** Motivo */
             motivo: string;
+            /**
+             * Pedido
+             * @description O número do pedido, se veio de um.
+             */
+            pedido: number | null;
             /** Quem */
             quem: string | null;
             /**
@@ -487,6 +822,20 @@ export interface components {
         Pagina_ClienteVisto_: {
             /** Itens */
             itens: components["schemas"]["ClienteVisto"][];
+            /** Total */
+            total: number;
+        };
+        /** Pagina[ContaVista] */
+        Pagina_ContaVista_: {
+            /** Itens */
+            itens: components["schemas"]["ContaVista"][];
+            /** Total */
+            total: number;
+        };
+        /** Pagina[PedidoNaLista] */
+        Pagina_PedidoNaLista_: {
+            /** Itens */
+            itens: components["schemas"]["PedidoNaLista"][];
             /** Total */
             total: number;
         };
@@ -504,11 +853,129 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Painel */
+        Painel: {
+            /**
+             * Pedidos
+             * @description Os que ainda não terminaram.
+             */
+            pedidos: {
+                [key: string]: number;
+            };
+            /**
+             * Faltando
+             * @description Produtos abaixo do estoque de segurança.
+             */
+            faltando: number | null;
+            vendas: components["schemas"]["Vendas"] | null;
+            contas: components["schemas"]["Contas"] | null;
+        };
         /**
          * Papel
          * @enum {string}
          */
         Papel: "vendedor" | "estoque" | "financeiro" | "gerente";
+        /** PedidoMudado */
+        PedidoMudado: {
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Itens */
+            itens: components["schemas"]["ItemNovo"][];
+            /**
+             * Desconto
+             * @default 0.00
+             */
+            desconto: number | string;
+            /** Entrega */
+            entrega?: string | null;
+            /** Versao */
+            versao: number;
+        };
+        /** PedidoNaLista */
+        PedidoNaLista: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Numero */
+            numero: number;
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Cliente */
+            cliente: string;
+            status: components["schemas"]["StatusDoPedido"];
+            /**
+             * Total
+             * @description Vazio para quem não pode ver preços.
+             */
+            total: string | null;
+            /** Entrega */
+            entrega: string | null;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+        };
+        /** PedidoVisto */
+        PedidoVisto: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Numero */
+            numero: number;
+            /**
+             * Cliente Id
+             * Format: uuid
+             */
+            cliente_id: string;
+            /** Cliente */
+            cliente: string;
+            status: components["schemas"]["StatusDoPedido"];
+            /**
+             * Total
+             * @description Vazio para quem não pode ver preços.
+             */
+            total: string | null;
+            /** Entrega */
+            entrega: string | null;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Itens */
+            itens: components["schemas"]["ItemVisto"][];
+            /**
+             * Desconto
+             * @description Em porcentagem.
+             */
+            desconto: string | null;
+            /** Subtotal */
+            subtotal: string | null;
+            /** Motivos Da Liberacao */
+            motivos_da_liberacao: string[];
+            /**
+             * Versao
+             * @description Mande de volta em cada ação.
+             */
+            versao: number;
+            /** Quem Criou */
+            quem_criou: string | null;
+            /** Aprovado Em */
+            aprovado_em: string | null;
+            /** Entregue Em */
+            entregue_em: string | null;
+        };
         /**
          * Permissao
          * @enum {string}
@@ -647,10 +1114,27 @@ export interface components {
             hora_do_banco: string | null;
         };
         /**
+         * Situacao
+         * @enum {string}
+         */
+        Situacao: "a_vencer" | "vencida" | "paga";
+        /** Soma */
+        Soma: {
+            /** Quantidade */
+            quantidade: number;
+            /** Valor */
+            valor: string;
+        };
+        /**
+         * StatusDoPedido
+         * @enum {string}
+         */
+        StatusDoPedido: "rascunho" | "aguardando_liberacao" | "aprovado" | "separado" | "entregue" | "cancelado";
+        /**
          * TipoDeMovimentacao
          * @enum {string}
          */
-        TipoDeMovimentacao: "entrada_inicial" | "ajuste";
+        TipoDeMovimentacao: "entrada_inicial" | "ajuste" | "reserva" | "devolucao" | "entrega";
         /**
          * UsuarioMudado
          * @description Só muda o que for enviado.
@@ -704,6 +1188,19 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Vendas
+         * @description Pedidos aprovados, sem os cancelados.
+         */
+        Vendas: {
+            hoje: components["schemas"]["Soma"];
+            mes: components["schemas"]["Soma"];
+        };
+        /** Versao */
+        Versao: {
+            /** Versao */
+            versao: number;
         };
     };
     responses: never;
@@ -841,7 +1338,7 @@ export interface operations {
             };
         };
     };
-    listar_api_usuarios_get: {
+    ver_api_painel_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -856,20 +1353,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioVisto"][];
+                    "application/json": components["schemas"]["Painel"];
                 };
             };
             /** @description Unauthorized */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -879,26 +1367,28 @@ export interface operations {
             };
         };
     };
-    criar_api_usuarios_post: {
+    listar_api_pedidos_get: {
         parameters: {
-            query?: never;
+            query?: {
+                busca?: string;
+                pagina?: number;
+                por_pagina?: number;
+                status?: components["schemas"]["StatusDoPedido"] | null;
+                cliente_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UsuarioNovo"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioVisto"];
+                    "application/json": components["schemas"]["Pagina_PedidoNaLista_"];
                 };
             };
             /** @description Unauthorized */
@@ -912,15 +1402,6 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Conflict */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -939,28 +1420,29 @@ export interface operations {
             };
         };
     };
-    mudar_api_usuarios__usuario_id__patch: {
+    criar_api_pedidos_post: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                usuario_id: string;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
             };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UsuarioMudado"];
+                "application/json": components["schemas"]["DadosDoPedido"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioVisto"];
+                    "application/json": components["schemas"]["PedidoVisto"];
                 };
             };
             /** @description Unauthorized */
@@ -1010,12 +1492,513 @@ export interface operations {
             };
         };
     };
-    listar_api_historico_get: {
+    ver_api_pedidos__pedido_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_api_pedidos__pedido_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoMudado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aprovar_api_pedidos__pedido_id__aprovar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Versao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liberar_api_pedidos__pedido_id__liberar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Versao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    separar_api_pedidos__pedido_id__separar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Versao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entregar_api_pedidos__pedido_id__entregar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Versao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancelar_api_pedidos__pedido_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Versao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_contas_get: {
         parameters: {
             query?: {
-                /** @description Id do último evento já visto. */
-                antes_de?: string | null;
-                limite?: number;
+                busca?: string;
+                pagina?: number;
+                por_pagina?: number;
+                situacao?: components["schemas"]["Situacao"] | null;
+                cliente_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -1029,7 +2012,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventoVisto"][];
+                    "application/json": components["schemas"]["Pagina_ContaVista_"];
                 };
             };
             /** @description Unauthorized */
@@ -1061,13 +2044,549 @@ export interface operations {
             };
         };
     };
+    pagar_api_contas__conta_id__pagar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                conta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaVista"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_clientes_get: {
+        parameters: {
+            query?: {
+                busca?: string;
+                pagina?: number;
+                por_pagina?: number;
+                ativo?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pagina_ClienteVisto_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_api_clientes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteNovo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_api_clientes__cliente_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mudar_api_clientes__cliente_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteMudado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_credito_api_clientes__cliente_id__credito_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Credito"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_precos_api_clientes__cliente_id__precos_get: {
+        parameters: {
+            query?: {
+                busca?: string;
+                pagina?: number;
+                por_pagina?: number;
+                ativo?: boolean | null;
+            };
+            header?: never;
+            path: {
+                cliente_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pagina_PrecoVisto_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definir_preco_api_clientes__cliente_id__precos__produto_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrecoNovo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voltar_ao_padrao_api_clientes__cliente_id__precos__produto_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: string;
+                produto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecoVisto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_api_produtos_get: {
         parameters: {
             query?: {
                 busca?: string;
-                ativo?: boolean | null;
                 pagina?: number;
                 por_pagina?: number;
+                ativo?: boolean | null;
                 /** @description Só os que estão abaixo do estoque de segurança. */
                 faltando?: boolean;
             };
@@ -1307,7 +2826,10 @@ export interface operations {
     ajustar_api_produtos__produto_id__ajustes_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Uma por clique. Repetir a mesma devolve a primeira resposta. */
+                "Idempotency-Key": string;
+            };
             path: {
                 produto_id: string;
             };
@@ -1437,14 +2959,9 @@ export interface operations {
             };
         };
     };
-    listar_api_clientes_get: {
+    listar_api_usuarios_get: {
         parameters: {
-            query?: {
-                busca?: string;
-                ativo?: boolean | null;
-                pagina?: number;
-                por_pagina?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1457,7 +2974,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Pagina_ClienteVisto_"];
+                    "application/json": components["schemas"]["UsuarioVisto"][];
                 };
             };
             /** @description Unauthorized */
@@ -1478,18 +2995,9 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    criar_api_clientes_post: {
+    criar_api_usuarios_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1498,7 +3006,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ClienteNovo"];
+                "application/json": components["schemas"]["UsuarioNovo"];
             };
         };
         responses: {
@@ -1508,7 +3016,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClienteVisto"];
+                    "application/json": components["schemas"]["UsuarioVisto"];
                 };
             };
             /** @description Unauthorized */
@@ -1529,57 +3037,8 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ver_api_clientes__cliente_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cliente_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClienteVisto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Not Found */
-            404: {
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1598,18 +3057,18 @@ export interface operations {
             };
         };
     };
-    mudar_api_clientes__cliente_id__patch: {
+    mudar_api_usuarios__usuario_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                cliente_id: string;
+                usuario_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ClienteMudado"];
+                "application/json": components["schemas"]["UsuarioMudado"];
             };
         };
         responses: {
@@ -1619,7 +3078,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClienteVisto"];
+                    "application/json": components["schemas"]["UsuarioVisto"];
                 };
             };
             /** @description Unauthorized */
@@ -1649,6 +3108,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1660,18 +3128,15 @@ export interface operations {
             };
         };
     };
-    listar_precos_api_clientes__cliente_id__precos_get: {
+    listar_api_historico_get: {
         parameters: {
             query?: {
-                busca?: string;
-                ativo?: boolean | null;
-                pagina?: number;
-                por_pagina?: number;
+                /** @description Id do último evento já visto. */
+                antes_de?: string | null;
+                limite?: number;
             };
             header?: never;
-            path: {
-                cliente_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1682,7 +3147,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Pagina_PrecoVisto_"];
+                    "application/json": components["schemas"]["EventoVisto"][];
                 };
             };
             /** @description Unauthorized */
@@ -1696,137 +3161,6 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    definir_preco_api_clientes__cliente_id__precos__produto_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cliente_id: string;
-                produto_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PrecoNovo"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrecoVisto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    voltar_ao_padrao_api_clientes__cliente_id__precos__produto_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cliente_id: string;
-                produto_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrecoVisto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Not Found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

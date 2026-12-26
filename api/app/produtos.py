@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.acesso import Acesso, Logado, exigir
 from app.campos import Codigo, Dinheiro, Erro, Nome, NomeDaMedida, Preco
 from app.estoque import EstoqueVisto, abrir_estoque, ver_estoque
-from app.listas import Filtro, Pagina, contem, paginar
+from app.listas import FiltroDeCadastro, Pagina, contem, paginar
 from app.modelos import Estoque, Produto
 from app.permissoes import Permissao
 
@@ -20,6 +20,8 @@ rotas = APIRouter(
     responses={401: {"model": Erro}, 403: {"model": Erro}},
 )
 Cadastro = Annotated[Acesso, exigir(Permissao.EDITAR_CADASTROS)]
+
+FALTANDO = Estoque.fisico - Estoque.reservado < Produto.estoque_de_seguranca
 
 PorEmbalagem = Annotated[int, Field(ge=1, le=1_000)]
 Unidades = Annotated[int, Field(ge=0, le=1_000_000_000)]
@@ -69,7 +71,7 @@ class ProdutoMudado(BaseModel):
     ativo: bool | None = None
 
 
-class FiltroDeProdutos(Filtro):
+class FiltroDeProdutos(FiltroDeCadastro):
     faltando: bool = Field(False, description="Só os que estão abaixo do estoque de segurança.")
 
 
@@ -104,7 +106,7 @@ def listar(filtro: Annotated[FiltroDeProdutos, Query()], acesso: Logado) -> Pagi
     if filtro.ativo is not None:
         consulta = consulta.where(Produto.ativo == filtro.ativo)
     if filtro.faltando:
-        consulta = consulta.where(Estoque.fisico - Estoque.reservado < Produto.estoque_de_seguranca)
+        consulta = consulta.where(FALTANDO)
     linhas, total = paginar(acesso.db, consulta, filtro)
     return Pagina(
         itens=[_ver(produto, estoque, acesso) for produto, estoque in linhas], total=total
