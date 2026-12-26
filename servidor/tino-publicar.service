@@ -1,0 +1,7 @@
+[Unit]
+Description=Publica o Tino quando a CI passa
+
+[Service]
+Type=oneshot
+ExecStart=%h/tino/servidor/publicar.sh
+TimeoutStartSec=15min

@@ -1,0 +1,13 @@
+# cp servidor/tino-publicar.* ~/.config/systemd/user/
+# systemctl --user enable --now tino-publicar.timer
+# journalctl --user -u tino-publicar
+[Unit]
+Description=Procura uma versão nova do Tino
+
+[Timer]
+OnStartupSec=2min
+# Sem conta, o GitHub responde até 60 vezes por hora.
+OnUnitInactiveSec=3min
+
+[Install]
+WantedBy=timers.target

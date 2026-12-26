@@ -1,0 +1,30 @@
+# O servidor se atualiza sozinho depois da CI (ver servidor/publicar.sh). Aqui só se confere que
+# o commit chegou ao endereço público, para uma publicação que falhou aparecer no GitHub.
+name: No ar
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+# Se vier outro commit, o servidor pula este.
+concurrency:
+  group: no-ar
+  cancel-in-progress: true
+
+jobs:
+  conferir:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Espera o commit aparecer no endereço público
+        env:
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          until curl -sS --max-time 20 https://tino-sistema-de-vendas.vercel.app/api/saude | tee /dev/stderr | grep -q "$COMMIT"; do
+            sleep 20
+          done
