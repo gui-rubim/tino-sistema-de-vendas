@@ -35,6 +35,8 @@ services:
       DATABASE_URL: *banco_da_api
       # Aqui todo mundo vem do mesmo lugar, e o limite de verdade atrapalharia.
       COPIAS_POR_HORA: 1000
+      # A chave da Groq, no .env. Sem ela, a IA fica desligada e os exemplos usam a leitura gravada.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
     ports:
       - "127.0.0.1:${PORTA_API:-8000}:8000"
     read_only: true

@@ -8,6 +8,7 @@ Usa só a API, como um visitante. As duas cópias que ele abre somem em 24 horas
 import json
 import secrets
 import sys
+import time
 from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -133,6 +134,60 @@ def _vender(ana: Pessoa, bia: Pessoa, escola: dict[str, Any], lapis: dict[str, A
     return pedido
 
 
+def _ler_mensagem(ana: Pessoa, bia: Pessoa) -> None:
+    """Da mensagem do cliente ao pedido aprovado. Sem a chave da IA, usa a leitura gravada."""
+    mensagem = bia.pedir("POST", "/mensagens/exemplos", {"exemplo": "abreviada"}, 201)
+    caminho = f"/mensagens/{mensagem['id']}"
+    print(f'16. Bia recebeu de {mensagem["cliente"]}: "{mensagem["texto"]}"')
+
+    desistir = time.monotonic() + 90
+    while mensagem["leitura"]["status"] == "na_fila":
+        if time.monotonic() > desistir:
+            raise SystemExit("FALHOU: a leitura não terminou.")
+        time.sleep(0.5)
+        mensagem = bia.pedir("GET", caminho)
+    leitura = mensagem["leitura"]
+    if leitura["status"] != "pronta":
+        raise SystemExit(f"FALHOU: a leitura deu {leitura['status']}. {leitura['erro']}")
+    print(
+        f"17. Lida por {leitura['modelo']}, {'gravada antes' if leitura['gravada'] else 'agora'}:"
+    )
+    respostas = []
+    for item in mensagem["itens"]:
+        nome = item["produto"]["nome"] if item["produto"] else "produto?"
+        falta = f" Falta: {', '.join(item['duvidas'])}." if item["duvidas"] else ""
+        print(f'   "{item["trecho"]}": {item["unidades"] or "?"} un. de {nome}.{falta}')
+        if not item["duvidas"]:
+            continue
+        resposta: dict[str, Any] = {"item_id": item["id"]}
+        if not item["produto"]:
+            if not item["opcoes"]:
+                raise SystemExit("FALHOU: não veio nenhuma opção de produto.")
+            resposta["produto_id"] = item["opcoes"][0]["id"]
+        if not item["quantidade"]:
+            resposta["quantidade"] = 1
+        if not item["medida"]:
+            resposta["medida"] = "unidade"
+        respostas.append(resposta)
+    if not respostas:
+        raise SystemExit("FALHOU: esta mensagem é vaga e não gerou nenhuma dúvida.")
+
+    recusa = bia.pedir("POST", f"{caminho}/pedido", {}, 409)
+    print(f"18. Bia tentou criar o pedido antes de responder: {recusa['detail']}")
+    bia.pedir("POST", f"{caminho}/respostas", {"respostas": respostas})
+    pedido = bia.pedir("POST", f"{caminho}/pedido", {}, 201, chave="mensagem-uma-vez")
+    if bia.pedir("POST", f"{caminho}/pedido", {}, 201, chave="mensagem-uma-vez") != pedido:
+        raise SystemExit("FALHOU: o clique duplo criou outro pedido.")
+    quem, acao = bia, "aprovar"
+    while pedido["status"] in ("rascunho", "aguardando_liberacao"):
+        pedido = quem.pedir("POST", f"/pedidos/{pedido['id']}/{acao}", {"versao": pedido["versao"]})
+        quem, acao = ana, "liberar"
+    print(
+        f"19. Respondeu, e a mensagem virou o pedido {pedido['numero']},"
+        f" de R$ {pedido['total']}: {pedido['status']}."
+    )
+
+
 def main() -> None:
     senha = secrets.token_urlsafe(16)
     ana, vizinha, bia = Pessoa(), Pessoa(), Pessoa()
@@ -188,31 +243,32 @@ def main() -> None:
     print(f"8. Para repor: {', '.join(produto['nome'] for produto in faltando['itens'])}.")
 
     pedido = _vender(ana, bia, escola, lapis)
+    _ler_mensagem(ana, bia)
 
     if vizinha.pedir("GET", "/pedidos")["total"] != pedido["numero"] - 1:
         raise SystemExit("FALHOU: a outra cópia mudou junto.")
     vizinha.pedir("GET", f"/produtos/{lapis['id']}", espera=404)
     vizinha.pedir("GET", f"/pedidos/{pedido['id']}", espera=404)
-    print("16. Na cópia do outro visitante, nada disso aconteceu.")
+    print("20. Na cópia do outro visitante, nada disso aconteceu.")
 
     mudanca = {"papel": "estoque"}
     recusa = vizinha.pedir("PATCH", f"/usuarios/{id_da_bia}", mudanca, espera=404)
-    print(f"17. O outro visitante tentou mudar a Bia: {recusa['detail']}")
+    print(f"21. O outro visitante tentou mudar a Bia: {recusa['detail']}")
 
     ana.pedir("PATCH", f"/usuarios/{id_da_bia}", mudanca)
     ana.pedir("PATCH", f"/usuarios/{id_da_bia}", {"ativo": False})
     bia.pedir("GET", "/eu", espera=401)
-    print("18. Ana mudou o perfil da Bia e depois desativou. A sessão da Bia caiu na hora.")
+    print("22. Ana mudou o perfil da Bia e depois desativou. A sessão da Bia caiu na hora.")
 
     vizinha.pedir("POST", "/demonstracao", {"papel": "estoque"})
     recusa = vizinha.pedir("GET", "/historico", espera=403)
-    print(f"19. O outro visitante virou estoque e pediu o histórico: {recusa['detail']}")
+    print(f"23. O outro visitante virou estoque e pediu o histórico: {recusa['detail']}")
     nova = vizinha.pedir("POST", "/demonstracao/recomecar")
     if nova["empresa"]["apelido"] == outra or nova["papel"] != "estoque":
         raise SystemExit("FALHOU: recomeçar não trocou a cópia.")
-    print(f"20. Ele recomeçou e ganhou outra cópia: {nova['empresa']['apelido']}.")
+    print(f"24. Ele recomeçou e ganhou outra cópia: {nova['empresa']['apelido']}.")
 
-    print("21. O que ficou no histórico:")
+    print("25. O que ficou no histórico:")
     for evento in reversed(ana.pedir("GET", "/historico")):
         quem = evento["quem"] or "Sistema"
         print(f"   {quem} {evento['acao']} {evento['alvo']}: {evento['depois']}")
