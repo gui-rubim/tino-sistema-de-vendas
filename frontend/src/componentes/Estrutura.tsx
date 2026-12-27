@@ -71,8 +71,7 @@ function Menu() {
 }
 
 function Pessoa({ eu }: { eu: Eu }) {
-  const ir = useNavigate()
-  const sair = useSair(() => ir('/'))
+  const sair = useSair()
   return (
     <div className="linha pessoa">
       <span>

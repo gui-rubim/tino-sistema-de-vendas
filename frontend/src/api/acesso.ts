@@ -31,7 +31,7 @@ export function usePode(): (permissao: Permissao) => boolean {
 /** Troca a pessoa logada e joga fora o que a anterior tinha buscado. */
 function useTrocarDePessoa() {
   const consultas = useQueryClient()
-  return (eu: Eu | null) => {
+  return (eu: Eu) => {
     consultas.setQueryData(['eu'], eu)
     void consultas.resetQueries({ predicate: (consulta) => consulta.queryKey[0] !== 'eu' })
   }
@@ -60,8 +60,7 @@ export function useEntrar(depois: () => unknown) {
   })
 }
 
-// Nestas duas, sai da tela antes: o que ela mostra deixa de existir.
-
+/** Vai para o painel antes de trocar: o que a tela de agora mostra deixa de existir. */
 export function useRecomecar(antes: () => unknown) {
   const trocar = useTrocarDePessoa()
   return useMutation({
@@ -73,13 +72,12 @@ export function useRecomecar(antes: () => unknown) {
   })
 }
 
-export function useSair(antes: () => unknown) {
-  const trocar = useTrocarDePessoa()
+/** Recarrega o site do começo, para nada de quem saiu continuar na memória. */
+export function useSair() {
   return useMutation({
     mutationFn: () => pedir(api.POST('/api/sair')),
-    onSuccess: async () => {
-      await antes()
-      trocar(null)
+    onSuccess: () => {
+      window.location.assign('/')
     },
   })
 }
