@@ -3951,6 +3951,25 @@
             "description": "Id do último evento já visto."
           },
           {
+            "name": "alvo_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só o que aconteceu com ele.",
+              "title": "Alvo Id"
+            },
+            "description": "Só o que aconteceu com ele."
+          },
+          {
             "name": "limite",
             "in": "query",
             "required": false,

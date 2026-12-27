@@ -144,3 +144,16 @@ def test_historico_vem_em_paginas(empresa: EmpresaDeTeste) -> None:
     assert len(todos) == 5
     assert primeira + segunda == todos
     assert gerente.get("/api/historico", params={"limite": 101}).status_code == 422
+
+
+def test_historico_de_uma_coisa_so(empresa: EmpresaDeTeste) -> None:
+    gerente = empresa.cliente()
+    vendedor, estoque = empresa.usuarios[Papel.VENDEDOR], empresa.usuarios[Papel.ESTOQUE]
+    for usuario in (vendedor, estoque):
+        gerente.patch(f"/api/usuarios/{usuario.id}", json={"nome": "Outro nome"})
+
+    eventos = gerente.get("/api/historico", params={"alvo_id": str(vendedor.id)}).json()
+
+    assert [(evento["acao"], evento["alvo_id"]) for evento in eventos] == [
+        ("mudou", str(vendedor.id))
+    ]

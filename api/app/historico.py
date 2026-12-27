@@ -33,6 +33,7 @@ class EventoVisto(BaseModel):
 def listar(
     acesso: Annotated[Acesso, exigir(Permissao.HISTORICO_E_USUARIOS)],
     antes_de: Annotated[UUID | None, Query(description="Id do último evento já visto.")] = None,
+    alvo_id: Annotated[UUID | None, Query(description="Só o que aconteceu com ele.")] = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[EventoVisto]:
     """Do mais novo para o mais antigo. Os ids seguem a ordem de criação."""
@@ -47,6 +48,8 @@ def listar(
     )
     if antes_de:
         busca = busca.where(Evento.id < antes_de)
+    if alvo_id:
+        busca = busca.where(Evento.alvo_id == alvo_id)
     return [
         EventoVisto(
             id=evento.id,

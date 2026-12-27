@@ -4503,6 +4503,8 @@ export interface operations {
             query?: {
                 /** @description Id do último evento já visto. */
                 antes_de?: string | null;
+                /** @description Só o que aconteceu com ele. */
+                alvo_id?: string | null;
                 limite?: number;
             };
             header?: never;
