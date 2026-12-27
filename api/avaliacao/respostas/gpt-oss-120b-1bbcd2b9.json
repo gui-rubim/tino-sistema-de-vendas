@@ -1445,6 +1445,451 @@
     "observacao": "Acabei de olhar no armário e ainda temos pasta suspensa, pode tirar. E em vez da caneta preta manda azul, por favor.",
     "repetir": null
    }
+  },
+  "direta-6": {
+   "texto": "121ca2982a65",
+   "tokens": 1105,
+   "duracao_ms": 739,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "2 caixas de papel A4 90g",
+      "descricao": "papel A4 90g",
+      "quantidade": 2.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "20 pastas com elástico",
+      "descricao": "pastas com elástico",
+      "quantidade": 20.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": "na sexta-feira",
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "direta-7": {
+   "texto": "447a67e648f0",
+   "tokens": 1155,
+   "duracao_ms": 857,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "1 caixa de mouse com fio",
+      "descricao": "mouse com fio",
+      "quantidade": 1.0,
+      "unidade": "caixa",
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 caixas de teclado",
+      "descricao": "teclado",
+      "quantidade": 2.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "15 cabos hdmi",
+      "descricao": "cabos hdmi",
+      "quantidade": 15.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": "Pode faturar no mesmo cnpj de sempre",
+    "repetir": null
+   }
+  },
+  "abreviada-7": {
+   "texto": "ad135b8e3622",
+   "tokens": 1105,
+   "duracao_ms": 634,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "3 cx sulfit a4 75g",
+      "descricao": "sulfit a4 75g",
+      "quantidade": 3.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 cx grampo 26/6",
+      "descricao": "grampo 26/6",
+      "quantidade": 2.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 tonner preto",
+      "descricao": "tonner preto",
+      "quantidade": 1.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "abreviada-8": {
+   "texto": "8e798fd32c73",
+   "tokens": 1153,
+   "duracao_ms": 704,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "2 cxs d canta azul",
+      "descricao": "canta azul",
+      "quantidade": 2.0,
+      "unidade": "cxs",
+      "preco_citado": null
+     },
+     {
+      "trecho": "30 cad broxura",
+      "descricao": "broxura",
+      "quantidade": 30.0,
+      "unidade": "cad",
+      "preco_citado": null
+     },
+     {
+      "trecho": "6 cola bastao",
+      "descricao": "cola bastao",
+      "quantidade": 6.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": "dps me passa o total q faço o pix",
+    "repetir": null
+   }
+  },
+  "por_extenso-6": {
+   "texto": "f55a2a535460",
+   "tokens": 1294,
+   "duracao_ms": 858,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "cento de lápis preto",
+      "descricao": "lápis preto",
+      "quantidade": 100.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "meia caixa de borracha",
+      "descricao": "borracha",
+      "quantidade": 0.5,
+      "unidade": "caixa",
+      "preco_citado": null
+     },
+     {
+      "trecho": "daquela branquinha sem cheiro",
+      "descricao": "daquela branquinha sem cheiro",
+      "quantidade": null,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "duas dúzias de estojo de lápis de cor",
+      "descricao": "estojo de lápis de cor",
+      "quantidade": 2.0,
+      "unidade": "dúzias",
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "caixa_e_unidade-5": {
+   "texto": "4aed41f384cc",
+   "tokens": 1303,
+   "duracao_ms": 840,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "duas caixas de caneta vermelha",
+      "descricao": "caneta vermelha",
+      "quantidade": 2.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "três pacotes do caderno brochura",
+      "descricao": "caderno brochura",
+      "quantidade": 3.0,
+      "unidade": "pacotes",
+      "preco_citado": null
+     },
+     {
+      "trecho": "oito avulso mesmo que tá saindo pouco",
+      "descricao": "marca-texto",
+      "quantidade": 8.0,
+      "unidade": "avulso",
+      "preco_citado": null
+     },
+     {
+      "trecho": "cinco rolos daquela fita transparente larga",
+      "descricao": "fita transparente larga",
+      "quantidade": 5.0,
+      "unidade": "rolos",
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "lista_longa-5": {
+   "texto": "0cc4369e4472",
+   "tokens": 1671,
+   "duracao_ms": 1134,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "4 cx caneta azul",
+      "descricao": "caneta azul",
+      "quantidade": 4.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 cx caneta esferografica preta",
+      "descricao": "caneta esferográfica preta",
+      "quantidade": 2.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 cx caneta vermelha",
+      "descricao": "caneta vermelha",
+      "quantidade": 1.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "6 pacotes caderno universitario 10 materias",
+      "descricao": "caderno universitário 10 matérias",
+      "quantidade": 6.0,
+      "unidade": "pacotes",
+      "preco_citado": null
+     },
+     {
+      "trecho": "3 pacotes caderno universitario 1 materia",
+      "descricao": "caderno universitário 1 matéria",
+      "quantidade": 3.0,
+      "unidade": "pacotes",
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 cx lapis preto",
+      "descricao": "lápis preto",
+      "quantidade": 1.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 cx borracha branca",
+      "descricao": "borracha branca",
+      "quantidade": 2.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "24 cola bastão",
+      "descricao": "cola bastão",
+      "quantidade": 24.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 cx marca texto",
+      "descricao": "marca texto",
+      "quantidade": 1.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "10 rolos fita transparente",
+      "descricao": "fita transparente",
+      "quantidade": 10.0,
+      "unidade": "rolos",
+      "preco_citado": null
+     },
+     {
+      "trecho": "5 agendas",
+      "descricao": "agendas",
+      "quantidade": 5.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 calculadoras de mesa",
+      "descricao": "calculadoras de mesa",
+      "quantidade": 2.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": "segunda de manhã",
+    "observacao": "Qualquer falta me avisa antes",
+    "repetir": null
+   }
+  },
+  "vaga-6": {
+   "texto": "f93bb89478d4",
+   "tokens": 1220,
+   "duracao_ms": 721,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "canetão pra quadro branco",
+      "descricao": "canetão pra quadro branco",
+      "quantidade": null,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "10 pastas",
+      "descricao": "pastas",
+      "quantidade": 10.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "papel A4 de 75",
+      "descricao": "papel A4 de 75",
+      "quantidade": null,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": "ainda essa semana",
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "nao_existe-4": {
+   "texto": "5317ee4b8de2",
+   "tokens": 1145,
+   "duracao_ms": 785,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "3 frascos de tinta preta pra impressora de tanque",
+      "descricao": "frascos de tinta preta pra impressora de tanque",
+      "quantidade": 3.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 grampeadores",
+      "descricao": "grampeadores",
+      "quantidade": 2.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "uma calculadora de mesa",
+      "descricao": "calculadora de mesa",
+      "quantidade": null,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "de_sempre-3": {
+   "texto": "32bfb224db25",
+   "tokens": 1067,
+   "duracao_ms": 702,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "mais um toner",
+      "descricao": "toner",
+      "quantidade": 1.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": "amanhã",
+    "observacao": "fim de ano a máquina não para",
+    "repetir": "repete o ultimo pedido pra mim"
+   }
+  },
+  "nao_e_pedido-4": {
+   "texto": "51387442d5f7",
+   "tokens": 1093,
+   "duracao_ms": 622,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "17 pacotes de papel fotográfico",
+      "descricao": "papel fotográfico",
+      "quantidade": 17.0,
+      "unidade": "pacotes",
+      "preco_citado": null
+     },
+     {
+      "trecho": "4 caixas",
+      "descricao": "A3",
+      "quantidade": 4.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": "Queria saber como fica o boleto, se vocês vão descontar os 3 que faltaram, porque ele vence dia 15 e eu não vou pagar por material que não recebi.",
+    "repetir": null
+   }
+  },
+  "mudou_de_ideia-3": {
+   "texto": "39c4db1be4ec",
+   "tokens": 1478,
+   "duracao_ms": 1021,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "10 lápis de cor de 24 cores",
+      "descricao": "lápis de cor de 24 cores",
+      "quantidade": 10.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "3 pacotes de papel fotográfico",
+      "descricao": "papel fotográfico",
+      "quantidade": 3.0,
+      "unidade": "pacotes",
+      "preco_citado": null
+     },
+     {
+      "trecho": "12 borrachas",
+      "descricao": "borrachas",
+      "quantidade": 12.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": "ih pera, abri o armário aqui e ainda tem borracha de monte, tira",
+    "repetir": "como sempre tá"
+   }
   }
  }
 }
