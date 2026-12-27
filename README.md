@@ -2,7 +2,11 @@
 
 Sistema de vendas para distribuidora: clientes, pedidos, estoque, compras e contas a receber, com IA que transforma a mensagem do cliente em rascunho de pedido.
 
-Em construção. O site ainda é só uma página de teste, e o sistema está sendo feito primeiro pela API. Já funciona:
+**No ar: [tino-sistema-de-vendas.vercel.app](https://tino-sistema-de-vendas.vercel.app).** Dá para entrar sem cadastro, escolher um perfil e levar a mensagem de um cliente até o pedido entregue. O passo a passo aparece na tela.
+
+![Conferência: a mensagem do cliente de um lado e os itens lidos do outro](frontend/public/imagens/conferencia.png)
+
+Em construção. O visual do site é provisório. Já funciona:
 
 - várias empresas no mesmo sistema, sem uma ver os dados da outra
 - entrada com senha e quatro perfis: vendedor, estoque, financeiro e gerente
@@ -21,7 +25,7 @@ Precisa de Docker.
 docker compose up -d --build --wait
 ```
 
-- Site: http://localhost:8090
+- Site: http://localhost:8090 (escolha um perfil para entrar em uma distribuidora inventada, só sua)
 - API: http://localhost:8000/api/docs
 
 Se uma porta estiver ocupada, use outra: `PORTA=8091 PORTA_API=8001 docker compose up -d --build --wait`.
@@ -44,7 +48,7 @@ docker compose exec api python -m app.criar_empresa \
   --nome "Papelaria Exemplo" --apelido exemplo --gerente Ana --email ana@exemplo.com --com-exemplos
 ```
 
-Depois entre por `POST /api/entrar`.
+Depois entre em http://localhost:8090/entrar ou por `POST /api/entrar`.
 
 ## Ligar a IA
 
@@ -54,7 +58,7 @@ Sem chave, tudo funciona, e as mensagens de exemplo usam uma leitura gravada. Pa
 GROQ_API_KEY=sua-chave
 ```
 
-Em `/api/docs`, `GET /api/mensagens/exemplos` mostra cinco mensagens prontas e `POST /api/mensagens/exemplos` recebe uma delas. A leitura aparece em `GET /api/mensagens/{id}` alguns segundos depois.
+No site, a leitura fica em **Mensagens**, no botão **Receber mensagem**. Em `/api/docs`, `GET /api/mensagens/exemplos` mostra cinco mensagens prontas e `POST /api/mensagens/exemplos` recebe uma delas. A leitura aparece em `GET /api/mensagens/{id}` alguns segundos depois.
 
 ## Como a mensagem vira pedido
 
@@ -134,9 +138,22 @@ O site fica na Vercel e a API em um servidor próprio. A cada três minutos, o s
 
 `GET /api/saude` mostra o commit que está no ar.
 
+## Como o site é organizado
+
+| Pasta em `frontend/src` | O que tem |
+|---|---|
+| `api/` | Chamadas à API, uma por assunto, e os tipos gerados a partir dela |
+| `paginas/` | Uma tela por arquivo; as partes de uma tela grande ficam em uma pasta com o nome dela |
+| `componentes/` | O que mais de uma tela usa: listas, campos, botões, avisos |
+| `testes/` | Testes das telas com uma API de mentira |
+
+As telas não conhecem endereço nem formato da API: pedem para `api/` e mostram o que vem. Carregando, erro e "sem permissão" são de um componente só (`componentes/Consulta.tsx`), então toda tela tem os três. O menu esconde o que o perfil não pode abrir, mas quem decide é sempre a API.
+
+Se a API estiver fora do ar, a página inicial avisa e mostra um passeio com imagens.
+
 ## Mexer no site
 
-Com o comando acima rodando, precisa também de Node 24 ou mais novo:
+Com tudo no ar pelo Docker, precisa também de Node 24 ou mais novo:
 
 ```bash
 cd frontend
@@ -154,10 +171,12 @@ docker compose run --build --rm testes   # API, com PostgreSQL de verdade
 cd frontend
 npm run lint
 npm test
-npm run e2e                              # navegador, com tudo no ar
+npm run e2e                              # navegador, com tudo no ar e a IA desligada
 ```
 
-Os testes nunca chamam a IA de verdade. Uma IA falsa devolve o que cada teste manda, inclusive coisa inventada.
+Os testes nunca chamam a IA de verdade. Na API, uma IA falsa devolve o que cada teste manda, inclusive coisa inventada. No navegador, os testes usam as leituras gravadas e se recusam a rodar com a IA ligada. Se houver chave no `.env`, desligue antes com `GROQ_API_KEY= docker compose up -d --wait`.
+
+As imagens do passeio são tiradas do próprio site. Se as telas mudarem, `npm run passeio` tira de novo.
 
 Quando a API mudar, atualize os tipos do site. Precisa do [uv](https://docs.astral.sh/uv/):
 
