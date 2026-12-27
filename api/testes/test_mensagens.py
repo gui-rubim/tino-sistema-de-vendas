@@ -192,6 +192,51 @@ def test_o_que_a_ia_inventa_e_descartado_e_fica_anotado(ler: Ler) -> None:
     assert (leitura["entrega_pedida"], leitura["entrega"], leitura["observacao"]) == (None,) * 3
 
 
+def test_o_que_a_ia_pula_vira_pergunta(ler: Ler) -> None:
+    mensagem = ler(
+        "2 cx de caneta azul\n1 cx marca txt amar.\nPedido 4417, nota no nome da loja",
+        item("2 cx de caneta azul", "caneta azul", 2, "cx"),
+    )
+    caneta, pulado = mensagem["itens"]
+    assert caneta["duvidas"] == []
+    assert pulado["trecho"] == "1 cx marca txt amar"
+    assert (pulado["produto"], pulado["quantidade"]) == (None, None)
+    assert pulado["duvidas"] == ["produto", "quantidade"]
+    assert _codigos(pulado["opcoes"])[0] == "MAR-TX-AM"
+
+
+def test_conversa_sem_pedido_nao_vira_pergunta(ler: Ler) -> None:
+    assert ler("as canetas e os 10 cadernos chegaram certinho, obrigada")["itens"] == []
+
+
+@pytest.mark.parametrize(
+    ("escrito", "descricao", "codigo"),
+    [
+        ("caderno univ 10 mat", "caderno univ 10 mat", "CAD-UNI-10"),
+        ("pasta susp. marrom", "pasta susp. marrom", "PAS-SUS"),
+        ("canet gel pta", "canet gel pta", "CAN-GEL-PT"),
+        ("marca txt", "marca txt", "MAR-TX-AM"),
+        # "Verde" não é abreviação de nada: continua perguntando.
+        ("caneta verde", "caneta verde", None),
+        ("papel A4 de noventa gramas", "papel A4 90 g", "PAP-A4-90"),
+        ("pen drive 32 giga", "pen drive 32 giga", "PEN-32"),
+        # Não existe de 64 GB, mesmo que a IA diga que é de 32.
+        ("pen drive 64gb", "pen drive 32 GB", None),
+    ],
+)
+def test_abreviacao_e_medida_por_extenso(
+    ler: Ler, escrito: str, descricao: str, codigo: str | None
+) -> None:
+    (lido,) = ler(f"2 {escrito}", item(f"2 {escrito}", descricao, 2))["itens"]
+    assert (lido["produto"] and lido["produto"]["codigo"]) == codigo
+
+
+def test_caixa_na_descricao_e_a_medida(ler: Ler) -> None:
+    texto = "1 caixa de mouse com fio"
+    (lido,) = ler(texto, item(texto, "caixa de mouse com fio", 1))["itens"]
+    assert (lido["produto"]["codigo"], lido["unidades"]) == ("MOU-USB", 20)
+
+
 def test_quantidade_que_nao_esta_escrita_vira_duvida(cheia: EmpresaDeTeste, ler: Ler) -> None:
     mensagem = ler(
         "umas borrachas e 2 dúzias de lápis preto",

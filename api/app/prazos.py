@@ -6,10 +6,11 @@ from datetime import date, timedelta
 from app.conferencia import palavras
 
 _DIAS = ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"]
+_ABREVIADOS = {dia[:3]: dia for dia in _DIAS}
 
 
 def data_pedida(texto: str, recebida: date) -> date | None:
-    escritas = palavras(texto)
+    escritas = [_ABREVIADOS.get(palavra, palavra) for palavra in palavras(texto)]
     achadas: set[date | None] = set()
     if "hoje" in escritas:
         achadas.add(recebida)
@@ -17,6 +18,11 @@ def data_pedida(texto: str, recebida: date) -> date | None:
         achadas.add(recebida + timedelta(days=2 if "depois" in escritas else 1))
     for dia in set(escritas) & set(_DIAS):
         faltam = (_DIAS.index(dia) - recebida.weekday()) % 7
+        if {"semana", "vem"} <= set(escritas):
+            # "Quarta da semana que vem" conta a partir da próxima segunda.
+            segunda = recebida + timedelta(days=7 - recebida.weekday())
+            achadas.add(segunda + timedelta(days=_DIAS.index(dia)))
+            continue
         # "Sexta" dito na própria sexta, ou "sexta que vem": pode ser esta ou a outra.
         achadas.add(recebida + timedelta(days=faltam) if faltam and "vem" not in escritas else None)
 

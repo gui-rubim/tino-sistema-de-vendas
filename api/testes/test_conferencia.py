@@ -9,10 +9,12 @@ from app.conferencia import (
     conferir_medida,
     conferir_quantidade,
     em_inteiros,
+    nao_lidas,
     para_procurar,
     preco,
     quantas_vezes,
     quantidades,
+    tirar_medida,
 )
 from app.embalagem import Medida
 from app.prazos import data_pedida
@@ -68,6 +70,11 @@ def test_trecho_inventado_nao_existe(trecho: str) -> None:
         ("2 envelopes 10x15", {2}),
         ("um pen drive 32GB", {1}),
         ("4 toner 85A", {4}),
+        ("lápis de cor 24 x 12", {24, 12}),
+        ("uma caixa e meia de cola", {Decimal("1.5")}),
+        ("2 caixas e meia dúzia de cola", {2, 6}),
+        ("10 pen drives de 32 giga", {10}),
+        ("caderno 96f, 3", {3}),
         ("3x caneta azul", {3}),
         ("caneta 1,5v", set()),
         ("uns lápis pretos", set()),
@@ -91,6 +98,14 @@ def test_numeros_que_podem_ser_quantidade(trecho: str, esperadas: set[int]) -> N
         ("2 toner 15", "toner 15", "2", None, ("2", None, True)),
         ("2 canetas", "2 canetas", "2", None, ("2", None, True)),
         ("1cx lapis hb", "lápis hb", "1", "cx", ("1", "cx", True)),
+        ("2 caixas de lápis", "lápis", "2", "caixa", ("2", "caixa", True)),
+        ("lápis x 12", "lápis", "12", "x", ("12", None, True)),
+        # O número por extenso que faz parte do nome não é outra quantidade.
+        ("duas caixas de papel de noventa gramas", "papel de noventa gramas", "2", "caixas",
+         ("2", "caixas", True)),
+        ("três caixinhas de grampo vinte e seis por seis", "grampo vinte e seis por seis", "3",
+         "caixinhas", ("3", "caixinhas", True)),
+        ("lápis de cor 24 x 12", "lápis de cor 24", "12", None, ("12", None, True)),
         ("5pct de caderno", "caderno", "5", "pct", ("5", "pct", True)),
         ("papel a 26,50, 10 resmas", "papel", "10", "resmas", ("10", "resmas", True)),
         # Daqui para baixo, tudo é dúvida.
@@ -105,7 +120,7 @@ def test_numeros_que_podem_ser_quantidade(trecho: str, esperadas: set[int]) -> N
         # A IA disse uma unidade que o cliente não escreveu.
         ("2 canetas", "canetas", "2", "caixas", ("2", None, True)),
     ],
-)
+)  # fmt: skip
 def test_quantidade_precisa_estar_no_trecho(
     trecho: str,
     descricao: str,
@@ -155,6 +170,54 @@ def test_medida_com_nomes_parecidos_ou_iguais() -> None:
     # Aqui "caixa" é o nome do produto, e não a unidade.
     caixa = ("unidade", "pacote", "Caixa organizadora")
     assert conferir_medida("3 caixas organizadoras", "caixa organizadora", None, *caixa)
+    # Vendida em caixa e com caixa no nome: "2 caixas de som" pode ser 2 ou 2 caixas cheias.
+    som = ("unidade", "caixa", "Caixa de som USB")
+    assert conferir_medida("2 caixas de som", "som", "caixas", *som) is None
+
+
+@pytest.mark.parametrize(
+    ("descricao", "unidade", "esperado"),
+    [
+        ("caixa de mouse com fio", None, ("mouse com fio", "caixa")),
+        ("cx. de caneta", "cx", ("caneta", "cx")),
+        ("resmas de A4 75g", "resmas", ("A4 75g", "resmas")),
+        ("caderno de 10 matérias", None, ("caderno de 10 matérias", None)),
+        ("caixa organizadora", None, ("caixa organizadora", None)),
+        ("resma A4 75g", "resmas", ("A4 75g", "resmas")),
+    ],
+)
+def test_tira_a_medida_da_descricao(
+    descricao: str, unidade: str | None, esperado: tuple[str, str | None]
+) -> None:
+    assert tirar_medida(descricao, unidade) == esperado
+
+
+@pytest.mark.parametrize(
+    ("descricao", "trecho", "esperadas"),
+    [
+        ("papel A4 90 g", "papel A4 de noventa gramas", ["papel", "a4", "90"]),
+        ("pen drive 32 GB", "pen drive de 32 giga", ["pen", "drive", "32", "gb"]),
+        ("caderno 10 matérias", "cadreno 10 mat", ["caderno", "10", "materia"]),
+        ("lápis de cor vinte e quatro", "lápis de cor de vinte e quatro", ["lapis", "cor", "24"]),
+        # A IA não pode trocar nem esquecer a medida que o cliente escreveu.
+        ("pen drive 32 GB", "pen drive de 64gb", ["pen", "drive", "gb", "64"]),
+        ("papel A4", "10 resmas de papel A4 90g", ["papel", "a4", "90"]),
+    ],
+)
+def test_palavras_para_procurar(descricao: str, trecho: str, esperadas: list[str]) -> None:
+    assert para_procurar(descricao, trecho) == esperadas
+
+
+def test_acha_o_que_a_ia_pulou() -> None:
+    texto = "oi! 2 cx de caneta azul\n1 cx marca txt\nPedido 4417, nota no nome da loja"
+    lidos = ["2 cx de caneta azul"]
+    assert nao_lidas(texto, lidos) == [
+        ("1 cx marca txt", "1 cx marca txt"),
+        ("Pedido 4417", "pedido 4417"),
+    ]
+    assert nao_lidas(texto, [*lidos, "1 CX MARCA TXT", "pedido 4417"]) == []
+    # Sobrar um "e mais" ou um "por favor" não é item pulado.
+    assert nao_lidas("me vê 2 canetas e mais nada, por favor", ["2 canetas"]) == []
 
 
 def test_quantidade_quebrada_vira_unidades_quando_da() -> None:
@@ -176,7 +239,7 @@ def test_quantidade_quebrada_vira_unidades_quando_da() -> None:
         # A IA completou com o que o cliente não disse.
         ("caneta preta", "2 canetas", "caneta"),
         ("toner preto modelo 15", "2 toner", "toner"),
-        ("papel A4 90 g", "papel a4 75g", "papel a4"),
+        ("papel A4 90 g", "papel a4 75g", "papel a4 75"),
         ("fita adesiva", "3 durex", ""),
         ("aquele pretinho pequeno", "3 daquele pretinho pequeno", "pretinho pequeno"),
     ],
@@ -220,6 +283,9 @@ def test_preco_citado(texto: str | None, valor: str | None) -> None:
         # Não dá para ter certeza.
         ("quarta", None),
         ("sexta que vem", None),
+        ("seg de manhã", date(2026, 12, 28)),
+        ("na quarta da semana que vem", date(2026, 12, 30)),
+        ("semana que vem", None),
         ("quinta ou sexta", None),
         ("de manhã", None),
         ("o quanto antes", None),

@@ -30,8 +30,8 @@ def _sem_acento(texto: str) -> str:
 
 # Medidas que fazem parte do nome do produto: "75 g", "0,7 mm", "10 matérias".
 _DO_PRODUTO = (
-    r"(?:kg|g|gr|gramas?|mg|mm|cm|m|mt|metros?|ml|l|litros?|gb|tb|mb|ghz|hz|w|v|pol|polegadas?"
-    r"|mat|materias?|folhas?|fls?|cores|cor|digitos?)\b"
+    r"(?:kg|g|gr|gramas?|mg|mm|cm|m|mt|metros?|ml|l|litros?|gb|gigas?|tb|mb|ghz|hz|w|v|pol|polegadas?"
+    r"|mat|materias?|folhas?|fls?|f|cores|cor|digitos?)\b"
 )
 
 
@@ -74,7 +74,7 @@ def _pedacos(trecho: str) -> list[str]:
     texto = re.sub(r"r\$\s*[\d.,]+|\b\d+(?:,\d+)?\s*(?:reais|%)", " ", _sem_acento(trecho))
     # "Modelo 15", "26/6", "10x15", "A4" e "0,7" identificam o produto.
     texto = re.sub(r"\b(?:modelo|mod|ref|cod|codigo|numero|n[o.]?)\s*\d+\b", " ", texto)
-    texto = re.sub(r"\d+\s*/\s*\d+|\d+\s*x\s*\d+|\b[a-z]+\d+\w*", " ", texto)
+    texto = re.sub(r"\d+\s*/\s*\d+|\d+x\d+|\b[a-z]+\d+\w*", " ", texto)
     texto = re.sub(r"(?<!\d)(\d{1,3})((?:\.\d{3})+)(?!\d|,\d)", _juntar_milhar, texto)
     texto = re.sub(rf"\d+[.,]\d+(?:\s*{_DO_PRODUTO})?|\d+\s*{_DO_PRODUTO}", " ", texto)
     # "85A" e "4K" também são do produto. "3x" não: é quantidade.
@@ -84,6 +84,36 @@ def _pedacos(trecho: str) -> list[str]:
 
 def _juntar_milhar(achado: re.Match[str]) -> str:
     return achado[0].replace(".", "")
+
+
+def _por_extenso(pedacos: list[str], i: int) -> tuple[int, int]:
+    """O número escrito a partir de `i` e onde ele acaba. "Cento e vinte e cinco" dá 125."""
+    valor = ultimo = _NUMEROS[pedacos[i]]
+    i += 1
+    # Cada parte é menor que a anterior: "vinte e cinco" é 25, e "cinco e vinte" são dois números.
+    while (
+        i + 1 < len(pedacos)
+        and pedacos[i] == "e"
+        and 0 < _NUMEROS.get(pedacos[i + 1], 0) < min(ultimo, 100)
+        and ultimo >= 20
+    ):
+        ultimo = _NUMEROS[pedacos[i + 1]]
+        valor, i = valor + ultimo, i + 2
+    return valor, i
+
+
+def _com_digitos(escritas: list[str]) -> list[str]:
+    """Troca "noventa gramas" por "90 gramas". "Um" fica, porque quase sempre é artigo."""
+    trocadas = []
+    i = 0
+    while i < len(escritas):
+        if _NUMEROS.get(escritas[i], 0) > 1:
+            valor, i = _por_extenso(escritas, i)
+            trocadas.append(str(valor))
+        else:
+            trocadas.append(escritas[i])
+            i += 1
+    return trocadas
 
 
 def quantidades(trecho: str) -> set[Decimal]:
@@ -99,17 +129,8 @@ def quantidades(trecho: str) -> set[Decimal]:
         elif pedacos[i] in ("meia", "meio"):
             valor, i = _MEIO, i + 1
         elif pedacos[i] in _NUMEROS:
-            valor, i = Decimal(_NUMEROS[pedacos[i]]), i + 1
-            # "Cento e vinte e cinco": cada parte é menor que a anterior.
-            ultimo = valor
-            while (
-                i + 1 < len(pedacos)
-                and pedacos[i] == "e"
-                and 0 < _NUMEROS.get(pedacos[i + 1], 0) < min(int(ultimo), 100)
-                and ultimo >= 20
-            ):
-                ultimo = Decimal(_NUMEROS[pedacos[i + 1]])
-                valor, i = valor + ultimo, i + 2
+            inteiro, i = _por_extenso(pedacos, i)
+            valor = Decimal(inteiro)
         elif pedacos[i] in _GRUPOS:
             valor = Decimal(1)
         if valor is None:
@@ -122,6 +143,14 @@ def quantidades(trecho: str) -> set[Decimal]:
             if pedacos[i : i + 2] in (["e", "meia"], ["e", "meio"]):
                 valor, i = valor + _MEIO, i + 2
             valor *= grupo
+        elif (
+            i < len(pedacos)
+            and _normal(pedacos[i]) in _MEDIDAS
+            and pedacos[i + 1 : i + 3] in (["e", "meia"], ["e", "meio"])
+            # "2 caixas e meia dúzia" são duas quantidades.
+            and pedacos[i + 3 : i + 4] != ["duzia"]
+        ):
+            valor, i = valor + _MEIO, i + 3
         # "Uma" pode ser só artigo: em "2 caixas de uma caneta boa", a quantidade é 2.
         artigo = pedacos[inicio] in ("um", "uma") and i == inicio + 1
         (so_artigo if artigo else achadas).add(valor)
@@ -154,17 +183,21 @@ def conferir_quantidade(
     """Só é certa quando o número da IA é o único do trecho que pode ser quantidade."""
     da_unidade = palavras(unidade or "")
     grupo = next((_GRUPOS[palavra] for palavra in da_unidade if palavra in _GRUPOS), None)
+    # Em "lápis x 12", o "x" não é medida.
+    medida = {_normal(palavra) for palavra in da_unidade if palavra != "x"}
     if grupo:
         if valor is None or "meia" in da_unidade:
             valor = _MEIO if "meia" in da_unidade else Decimal(1)
         valor, unidade = valor * grupo, None
-    elif unidade and not quantas_vezes(unidade, trecho):
+    elif not medida or not medida <= {_normal(palavra) for palavra in palavras(trecho)}:
+        # O cliente não escreveu esta medida.
         unidade = None
 
     sem_preco = trecho.replace(preco_citado, " ") if preco_citado else trecho
     possiveis = quantidades(sem_preco)
     # "2 toner 15": o 15 já está na descrição, então é do produto.
-    do_produto = {numero for palavra in palavras(descricao) if (numero := _numero(palavra))}
+    da_descricao = _com_digitos(palavras(descricao))
+    do_produto = {numero for palavra in da_descricao if (numero := _numero(palavra))}
     possiveis = (possiveis - do_produto) or possiveis
     cabe = valor is not None and 0 < valor <= MAIOR_QUANTIDADE
     return Quantidade(valor if cabe else None, unidade, cabe and possiveis == {valor})
@@ -180,10 +213,25 @@ _ABREVIACOES = {
     "frs": "frasco", "fardos": "fardo", "kits": "kit", "cxinha": "caixinha", "cxinhas": "caixinha",
 }  # fmt: skip
 _EMBALAGENS = {"caixa", "pacote", "fardo", "kit"}
+_MEDIDAS = _EMBALAGENS | {"unidade", "resma", "rolo", "frasco", "caixinha", "estojo"}
 
 
-def _por_extenso(palavra: str) -> str:
+def _normal(palavra: str) -> str:
+    """A palavra inteira e no singular: "cxs" e "caixas" viram "caixa"."""
     return _ABREVIACOES.get(palavra, singular(palavra))
+
+
+def tirar_medida(descricao: str, unidade: str | None) -> tuple[str, str | None]:
+    """A IA às vezes devolve "caixa de mouse" como produto. A caixa é a medida, e não o produto."""
+    achada = re.match(r"\s*(\w+)\.?\s+(d[eoa]s?\s+)?(?=\S)", descricao)
+    if not achada:
+        return descricao, unidade
+    primeira = _normal("".join(palavras(achada[1])))
+    repetida = primeira in {_normal(palavra) for palavra in palavras(unidade or "")}
+    # Sem o "de" pode ser o nome: "caixa organizadora".
+    if primeira not in _MEDIDAS or not (achada[2] or repetida):
+        return descricao, unidade
+    return descricao[achada.end() :], unidade or achada[1]
 
 
 def conferir_medida(
@@ -192,16 +240,17 @@ def conferir_medida(
     """Se o cliente contou em unidades ou em embalagens deste produto. Vazio é dúvida."""
     if unidade is None:
         # Escreveu "caixa" e a IA não disse que era a unidade: 2 caixas não podem virar 2 canetas.
-        escritas = {_por_extenso(palavra) for palavra in palavras(trecho)}
-        do_nome = {_por_extenso(palavra) for palavra in palavras(descricao)}
+        escritas = {_normal(palavra) for palavra in palavras(trecho)}
+        do_nome = {_normal(palavra) for palavra in palavras(descricao)}
         return None if (escritas - do_nome) & _EMBALAGENS else Medida.UNIDADE
-    contou = {_por_extenso(palavra) for palavra in palavras(unidade)}
-    menor = {_por_extenso(palavra) for palavra in palavras(do_produto)}
-    maior = {_por_extenso(palavra) for palavra in palavras(embalagem)}
+    contou = {_normal(palavra) for palavra in palavras(unidade)}
+    menor = {_normal(palavra) for palavra in palavras(do_produto)}
+    maior = {_normal(palavra) for palavra in palavras(embalagem)}
+    do_nome = {_normal(palavra) for palavra in palavras(nome)}
     if contou & maior:
-        return None if contou & menor else Medida.EMBALAGEM
+        # "2 caixas de som", vendidas em caixa: podem ser 2 ou 2 caixas cheias.
+        return None if contou & (menor | do_nome) else Medida.EMBALAGEM
     # "10 canetas": contou pelo nome do próprio produto.
-    do_nome = {_por_extenso(palavra) for palavra in palavras(nome)}
     if contou & (menor | {"unidade"} | (do_nome - _EMBALAGENS)):
         return Medida.UNIDADE
     return None
@@ -219,11 +268,19 @@ def em_inteiros(valor: Decimal, medida: Medida, por_embalagem: int) -> tuple[int
 
 # Palavras para procurar o produto
 
+# O catálogo escreve "32 GB" e "90 g". Letra sozinha não ajuda na busca e sai depois.
+_MESMA_COISA = {
+    "giga": "gb", "gigas": "gb", "grama": "g", "gramas": "g", "gr": "g", "metro": "m",
+    "metros": "m", "mt": "m", "litro": "l", "litros": "l", "fl": "folha", "fls": "folha",
+    "mat": "materia", "polegada": "pol", "polegadas": "pol",
+}  # fmt: skip
+
 _SEM_VALOR = {
     "a", "o", "as", "os", "um", "uma", "uns", "umas", "de", "da", "do", "das", "dos", "e", "em",
     "no", "na", "para", "pra", "por", "mais", "aquele", "aquela", "aqueles", "aquelas", "daquele",
     "daquela", "daqueles", "daquelas", "esse", "essa", "desse", "dessa", "este", "esta", "tipo",
-    "me", "manda", "mande", "quero", "ve", "favor",
+    "me", "manda", "mande", "quero", "ve", "favor", "fechada", "fechadas", "solta", "soltas",
+    "avulsa", "avulsas", "avulso", "avulsos",
 }  # fmt: skip
 
 
@@ -264,14 +321,42 @@ def para_procurar(descricao: str, trecho: str) -> list[str]:
     e a busca acha várias canetas em vez de uma só.
     """
     escritas = palavras(trecho)
+    escritas += _com_digitos(escritas)
+    escritas += [_MESMA_COISA[palavra] for palavra in escritas if palavra in _MESMA_COISA]
     uteis = [
         singular(palavra)
-        for palavra in palavras(descricao)
-        if palavra not in _SEM_VALOR
+        for escrita in _com_digitos(palavras(descricao))
+        if (palavra := _MESMA_COISA.get(escrita, escrita))
+        and palavra not in _SEM_VALOR
         and (len(palavra) > 1 or palavra.isdigit())
         and _apoiada(palavra, escritas)
     ]
+    # "64 GB" que a IA deixou de fora ou trocou muda o produto.
+    uteis += re.findall(rf"(?<![\d,.])(\d+)\s*{_DO_PRODUTO}", _sem_acento(trecho))
     return list(dict.fromkeys(uteis))
+
+
+def nao_lidas(texto: str, trechos: Iterable[str]) -> list[tuple[str, str]]:
+    """As partes da mensagem com alguma quantidade que nenhum trecho cobre: o que a IA pulou.
+
+    Devolve a parte inteira, para a pessoa ler, e só as palavras que ficaram de fora.
+    """
+    todas = palavras(texto)
+    cobertas: set[int] = set()
+    for trecho in trechos:
+        procuradas = palavras(trecho)
+        for i in range(len(todas) - len(procuradas) + 1):
+            if procuradas and todas[i : i + len(procuradas)] == procuradas:
+                cobertas.update(range(i, i + len(procuradas)))
+    puladas = []
+    inicio = 0
+    for parte in re.split(r"\n|;|,(?!\d)|[!?]|\.(?=\s|$)", texto):
+        fim = inicio + len(palavras(parte))
+        sobrou = " ".join(todas[i] for i in range(inicio, fim) if i not in cobertas)
+        inicio = fim
+        if quantidades(sobrou):
+            puladas.append((parte.strip(), sobrou))
+    return puladas
 
 
 def preco(texto: str | None) -> Decimal | None:

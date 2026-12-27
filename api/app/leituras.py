@@ -16,16 +16,18 @@ from sqlalchemy.orm import Session
 
 from app import cota
 from app.acesso import TRAVA
-from app.busca import procurar
+from app.busca import parecidos, procurar
 from app.conferencia import (
     Duvida,
     conferir_medida,
     conferir_quantidade,
     em_inteiros,
+    nao_lidas,
     palavras,
     para_procurar,
     preco,
     quantas_vezes,
+    tirar_medida,
 )
 from app.config import Config
 from app.embalagem import Medida
@@ -141,8 +143,13 @@ def _aplicar(db: Session, mensagem: Mensagem, leitura: Leitura, lida: MensagemLi
             descartados.append(trecho)
         else:
             itens.append(_conferir(db, mensagem, item, trecho))
-    if repetir := copiado(lida.repetir):
+    repetir, entrega, observacao = map(copiado, (lida.repetir, lida.entrega, lida.observacao))
+    if repetir:
         itens += _do_pedido_anterior(db, mensagem, repetir)
+    if lida.itens or repetir:
+        lidos = [item.trecho for item in itens]
+        lidos += [trecho for trecho in (repetir, entrega, observacao) if trecho]
+        itens += _o_que_a_ia_pulou(db, mensagem, lidos)
 
     for novo in _trocar_itens(db, mensagem, itens):
         db.add(novo)
@@ -150,11 +157,9 @@ def _aplicar(db: Session, mensagem: Mensagem, leitura: Leitura, lida: MensagemLi
         db.flush()
 
     leitura.resultado = lida.model_dump(mode="json")
-    leitura.entrega_pedida = copiado(lida.entrega)
-    leitura.entrega = (
-        data_pedida(leitura.entrega_pedida, _dia(mensagem)) if leitura.entrega_pedida else None
-    )
-    leitura.observacao = copiado(lida.observacao)
+    leitura.entrega_pedida = entrega
+    leitura.entrega = data_pedida(entrega, _dia(mensagem)) if entrega else None
+    leitura.observacao = observacao
     leitura.descartados = descartados
     leitura.status = StatusDaLeitura.PRONTA
     leitura.terminada_em = db.execute(select(func.now())).scalar_one()
@@ -204,8 +209,33 @@ def _dia(mensagem: Mensagem) -> date:
     return mensagem.recebida_em.astimezone(BRASILIA).date()
 
 
+def _o_que_a_ia_pulou(db: Session, mensagem: Mensagem, lidos: list[str]) -> list[ItemDaMensagem]:
+    """Item que some é o pior erro, porque ninguém fica sabendo.
+
+    Uma parte com quantidade e com nome de produto, que nenhum trecho cobre, vira pergunta.
+    """
+    itens = []
+    for parte, sobrou in nao_lidas(mensagem.texto, lidos):
+        procuradas = para_procurar(sobrou, sobrou)
+        opcoes = parecidos(db, mensagem.empresa_id, procuradas) if procuradas else []
+        if opcoes:
+            itens.append(
+                ItemDaMensagem(
+                    empresa_id=mensagem.empresa_id,
+                    mensagem_id=mensagem.id,
+                    trecho=parte,
+                    # Vazio: a frase inteira não serve de apelido.
+                    procurado="",
+                    opcoes=[produto.id for produto in opcoes],
+                    duvidas=[Duvida.PRODUTO, Duvida.QUANTIDADE],
+                )
+            )
+    return itens
+
+
 def _conferir(db: Session, mensagem: Mensagem, item: ItemLido, trecho: str) -> ItemDaMensagem:
-    procuradas = para_procurar(item.descricao, trecho)
+    descricao, unidade = tirar_medida(item.descricao, item.unidade)
+    procuradas = para_procurar(descricao, trecho)
     achado = procurar(db, mensagem.empresa_id, mensagem.cliente_id, trecho, procuradas)
     sem_codigo = trecho
     if achado.produto and achado.por == AchadoPor.CODIGO:
@@ -213,18 +243,16 @@ def _conferir(db: Session, mensagem: Mensagem, item: ItemLido, trecho: str) -> I
         sem_codigo = re.sub(re.escape(achado.produto.codigo), " ", trecho, flags=re.IGNORECASE)
     lida = conferir_quantidade(
         sem_codigo,
-        item.descricao,
+        descricao,
         None if item.quantidade is None else Decimal(str(item.quantidade)),
-        item.unidade,
+        unidade,
         item.preco_citado,
     )
     duvidas = [] if achado.produto else [Duvida.PRODUTO]
 
     # Sem produto certo, a medida só é preenchida se for a mesma em todas as opções.
     possiveis = [achado.produto] if achado.produto else achado.opcoes
-    medidas = {
-        medida_do_produto(trecho, item.descricao, lida.unidade, produto) for produto in possiveis
-    }
+    medidas = {medida_do_produto(trecho, descricao, lida.unidade, produto) for produto in possiveis}
     medida = medidas.pop() if len(medidas) == 1 else None
     quantidade = None
     if lida.valor is not None:

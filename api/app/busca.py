@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import ARRAY, Text, cast, func, select, true
+from sqlalchemy import ARRAY, ColumnElement, Text, and_, case, cast, func, select, true
 from sqlalchemy.orm import Session
 
 from app.conferencia import palavras
@@ -19,6 +19,8 @@ from app.modelos import (
 
 # Quanto duas palavras se parecem, de 0 a 1. "Caneta" e "canetas" dão 0,67; "azul" e "azu", 0,5.
 PALAVRA_PARECIDA = 0.45
+# "Univ" é o começo de "universitário", mas as duas só têm 0,27 de parecidas.
+MENOR_ABREVIACAO = 3
 # Na média das palavras. Mais longe que isto do primeiro, não aparece nem como opção.
 AINDA_PERTO = 0.25
 MAIS_OPCOES = 5
@@ -69,11 +71,54 @@ def procurar(
     return _por_nome(db, empresa_id, cliente_id, procuradas)
 
 
+def _semelhanca(palavra: ColumnElement[str]) -> ColumnElement[float]:
+    """De 0 a 1, entre uma palavra do cliente e a mais próxima no nome do produto."""
+    nome = func.unaccent(Produto.nome)
+    # Só letras: "10" não é abreviação de "1000". A palavra já vem só com letras e números.
+    comeco = and_(
+        func.length(palavra) >= MENOR_ABREVIACAO,
+        palavra.op("~")("^[a-z]+$"),
+        nome.op("~*")(func.concat("\\m", palavra)),
+    )
+    # "Pta" e "txt" pulam as vogais. Com duas vogais já é uma palavra, e não uma abreviação.
+    sem_vogais = and_(
+        palavra.op("~")("^[a-z]{2,}$"),
+        palavra.op("!~")("[aeiou].*[aeiou]"),
+        nome.op("~*")(func.concat("\\m", func.regexp_replace(palavra, "(.)", "\\1\\w*", "g"))),
+    )
+    return func.greatest(
+        func.strict_word_similarity(palavra, nome),
+        case((comeco, 0.9), (sem_vogais, 0.6), else_=0.0),
+    )
+
+
+def parecidos(db: Session, empresa_id: UUID, procuradas: list[str]) -> Sequence[Produto]:
+    """Para um texto que ninguém separou: os produtos com mais palavras em comum.
+
+    Exige uma palavra comprida quase igual, porque aqui "dia" e "com" não querem dizer nada.
+    """
+    tabela = func.unnest(cast(procuradas, ARRAY(Text))).table_valued("palavra").render_derived()
+    parecida = _semelhanca(tabela.c.palavra)
+    comprida = func.max(case((func.length(tabela.c.palavra) >= 4, parecida), else_=0.0))
+    return db.scalars(
+        select(Produto)
+        .join(tabela, true())
+        .where(Produto.empresa_id == empresa_id, Produto.ativo)
+        .group_by(Produto.empresa_id, Produto.id)
+        .having(comprida >= 0.75)
+        .order_by(
+            func.sum(case((parecida >= PALAVRA_PARECIDA, parecida), else_=0.0)).desc(),
+            Produto.nome,
+        )
+        .limit(MAIS_OPCOES)
+    ).all()
+
+
 def _por_nome(db: Session, empresa_id: UUID, cliente_id: UUID, procuradas: list[str]) -> Achado:
     """Compara palavra por palavra. O nome inteiro não serve: "caneta azul" ficaria igualmente
     longe da azul e da preta, porque o resto do nome é o mesmo."""
     tabela = func.unnest(cast(procuradas, ARRAY(Text))).table_valued("palavra").render_derived()
-    parecida = func.strict_word_similarity(tabela.c.palavra, func.unaccent(Produto.nome))
+    parecida = _semelhanca(tabela.c.palavra)
     media, pior = func.avg(parecida), func.min(parecida)
     comprado = (
         select(func.count())
