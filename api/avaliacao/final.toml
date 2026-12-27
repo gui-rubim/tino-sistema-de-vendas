@@ -1,0 +1,193 @@
+# As 12 separadas, sorteadas por tipo. Não olhar para elas ao mexer no prompt ou nas regras.
+# Mesmo formato de ajuste.toml.
+
+[[mensagem]]
+id = "direta-4"
+tipo = "direta"
+cliente = "Ateliê Lápis Torto"
+texto = """
+oii, preciso de 6 estojos de lápis de cor de 24 cores e 5 borrachas brancas. pago na entrega como sempre 😊
+"""
+certo = [
+    "6 estojos: Lápis de cor 24 cores",
+    "5 unidades: Borracha branca macia",
+]
+
+[[mensagem]]
+id = "direta-5"
+tipo = "direta"
+cliente = "Gráfica Tinta Fresca"
+texto = """
+Bom dia, pessoal. Preciso de 8 resmas de A3 pra amanhã, entrou um serviço de cartaz aqui. É só isso hoje. E me avisa quando chegar o papel fotográfico, por favor, que tem cliente perguntando.
+"""
+certo = [
+    "8 resmas: Papel sulfite A3 75 g",
+]
+entrega = "2026-12-09"
+nota = "O papel fotográfico é só um pedido de aviso, não entra como item."
+
+[[mensagem]]
+id = "abreviada-1"
+tipo = "abreviada"
+cliente = "Papelaria Folha Nova"
+texto = """
+opa bom diaa
+mnda ai 3 cx canet azul 1 cx vermelha e 2 pct cad brochura 96 fls
+vlw
+"""
+certo = [
+    "3 caixas: Caneta esferográfica azul 0,7 mm",
+    "1 caixa: Caneta esferográfica vermelha 0,7 mm",
+    "2 pacotes: Caderno brochura 96 folhas",
+]
+
+[[mensagem]]
+id = "abreviada-2"
+tipo = "abreviada"
+cliente = "Copiadora Sai na Hora"
+texto = """
+urgente!! 15 resma A4 75gr e 2 tonner mod 15 p/ amanha cedo pfv, to zerado aki
+"""
+certo = [
+    "15 resmas: Papel sulfite A4 75 g",
+    "2 unidades: Toner preto compatível, modelo 15",
+]
+entrega = "2026-12-09"
+
+[[mensagem]]
+id = "por_extenso-5"
+tipo = "por_extenso"
+cliente = "Imobiliária Chave na Porta"
+texto = """
+bom dia, tudo certo? manda pra gente meio cento de pasta suspensa, dez resmas do A4 comum, o de setenta e cinco, e uma dúzia de caneta preta, aquela simples mesmo, não a de gel
+"""
+certo = [
+    "50 unidades: Pasta suspensa marrom",
+    "10 resmas: Papel sulfite A4 75 g",
+    "12 unidades: Caneta esferográfica preta 0,7 mm",
+]
+nota = "Meio cento de pasta = 50 unidades (o mesmo que 1 caixa)."
+
+[[mensagem]]
+id = "caixa_e_unidade-1"
+tipo = "caixa_e_unidade"
+cliente = "Colégio Monte Sereno"
+texto = """
+Bom dia! Pedido do almoxarifado: 4 caixas de papel A4 75g, 1 caixa de caneta azul e mais 20 avulsas da mesma, 15 cadernos universitários de 10 matérias e 2 pacotes de pasta com elástico. Qualquer coisa liga no ramal da secretaria.
+"""
+certo = [
+    "4 caixas: Papel sulfite A4 75 g",
+    "1 caixa: Caneta esferográfica azul 0,7 mm",
+    "20 unidades: Caneta esferográfica azul 0,7 mm",
+    "15 unidades: Caderno universitário 10 matérias",
+    "2 pacotes: Pasta com elástico ofício",
+]
+nota = "A caneta azul aparece em duas linhas (1 caixa + 20 unidades). Uma linha só com 70 unidades também estaria certa."
+
+[[mensagem]]
+id = "lista_longa-1"
+tipo = "lista_longa"
+cliente = "Escola Girassol Amarelo"
+texto = """
+Assunto: Material para o início do ano letivo
+
+Bom dia,
+
+Segue a relação de material para 2027. A entrega pode ser feita até 15 de janeiro. A secretaria funciona das 7h às 17h.
+
+- Papel sulfite A4 75 g: 20 caixas
+- Lápis preto HB: 5 caixas
+- Lápis de cor 24 cores: 60 estojos
+- Borracha branca: 6 caixas
+- Cola em bastão 40 g: 5 caixas
+- Marcador de quadro branco preto: 3 caixas
+- Caneta esferográfica azul: 4 caixas
+- Caneta esferográfica vermelha: 1 caixa
+- Caderno brochura 96 folhas: 120 unidades
+- Pasta com elástico: 15 pacotes
+
+Qualquer dúvida, estamos à disposição.
+
+Secretaria
+Escola Girassol Amarelo
+"""
+certo = [
+    "20 caixas: Papel sulfite A4 75 g",
+    "5 caixas: Lápis preto HB",
+    "60 estojos: Lápis de cor 24 cores",
+    "6 caixas: Borracha branca macia",
+    "5 caixas: Cola em bastão 40 g",
+    "3 caixas: Marcador de quadro branco preto",
+    "4 caixas: Caneta esferográfica azul 0,7 mm",
+    "1 caixa: Caneta esferográfica vermelha 0,7 mm",
+    "120 unidades: Caderno brochura 96 folhas",
+    "15 pacotes: Pasta com elástico ofício",
+]
+entrega = "2027-01-15"
+
+[[mensagem]]
+id = "vaga-3"
+tipo = "vaga"
+cliente = "Imobiliária Chave na Porta"
+texto = """
+oi, vcs conseguem me mandar borracha e caneta azul? a gente ta precisando tb de 3 resmas de papel. o endereço continua o mesmo
+"""
+certo = [
+    "? : Borracha branca macia",
+    "? : Caneta esferográfica azul 0,7 mm",
+    "3 resmas: ?",
+]
+nota = "'Papel' sem tamanho nem gramatura serve para três produtos. Pelo costume do cliente seria o A4 75 g, mas a mensagem não diz."
+
+[[mensagem]]
+id = "nao_existe-1"
+tipo = "nao_existe"
+cliente = "Clínica Bem-te-vi"
+texto = """
+Olá, bom dia! Para a recepção: 10 resmas de papel A4 75 g, 2 grampeadores de mesa e 5 caixinhas de grampo 26/6. Ah, e 1 calculadora de mesa também, a nossa parou de funcionar ontem.
+"""
+certo = [
+    "10 resmas: Papel sulfite A4 75 g",
+    "2 unidades: ?",
+    "5 caixinhas: Grampo 26/6 com 5.000",
+    "1 unidade: Calculadora de mesa 12 dígitos",
+]
+nota = "Grampeador não está no catálogo (só o grampo)."
+
+[[mensagem]]
+id = "de_sempre-2"
+tipo = "de_sempre"
+cliente = "Creche Pé de Moleque"
+texto = """
+Oi, bom dia! Pode mandar o mesmo do mês passado, só que dessa vez coloca também 3 agendas pras professoras. Obrigada, bom trabalho aí!
+"""
+certo = [
+    "o de sempre",
+    "3 unidades: Agenda diária capa dura",
+]
+
+[[mensagem]]
+id = "nao_e_pedido-1"
+tipo = "nao_e_pedido"
+cliente = "Gráfica Tinta Fresca"
+texto = """
+Bom dia. Recebi ontem as 5 caixas de A4 90 e uma veio com o canto todo amassado, umas 2 resmas não dá pra usar. Tirei foto. Como a gente resolve isso?
+"""
+certo = []
+nota = "Reclamação. Pode acabar em troca de 2 resmas, mas o cliente não pediu nada ainda."
+
+[[mensagem]]
+id = "mudou_de_ideia-2"
+tipo = "mudou_de_ideia"
+cliente = "Imobiliária Chave na Porta"
+texto = """
+Bom dia, gostaria de pedir 10 resmas de papel A4 75g, 1 caixa de pasta suspensa e 20 canetas pretas.
+
+Acabei de olhar no armário e ainda temos pasta suspensa, pode tirar. E em vez da caneta preta manda azul, por favor. Se chegar até sexta está ótimo.
+"""
+certo = [
+    "10 resmas: Papel sulfite A4 75 g",
+    "20 unidades: Caneta esferográfica azul 0,7 mm",
+]
+entrega = "2026-12-11"
+nota = "A pasta foi cancelada e a caneta trocou de cor, mantendo as 20."
