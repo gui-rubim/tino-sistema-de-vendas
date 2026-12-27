@@ -82,23 +82,23 @@ São mensagens inventadas, cada uma com o pedido certo anotado: abreviação, er
 
 O número que mais importa é o **erro silencioso**: o item saiu errado, sumiu ou sobrou, e ninguém foi avisado. Uma pergunta a mais custa um clique. Um erro silencioso só aparece quando a caixa errada chega no cliente.
 
-O leitor foi melhorado olhando para 28 mensagens. Outras 12 ficaram guardadas como prova e foram medidas uma vez só. São elas que valem:
+O leitor foi melhorado olhando para 28 mensagens. O que vale são as provas: 12 mensagens guardadas, medidas uma vez só, antes de qualquer ajuste olhando para elas.
 
-| | 12 guardadas, com IA | 12 guardadas, sem IA | 28 de ajuste, com IA | 28 de ajuste, sem IA |
+| | Segunda prova, com IA | Segunda prova, sem IA | Primeira prova, com IA | Primeira prova, sem IA |
 |---|---|---|---|---|
-| **Erro silencioso** | **4 de 36 itens (11%)** | 7 de 36 (19%) | 0 de 102 (0%) | 11 de 102 (11%) |
-| Itens certos, sem perguntar | 27 de 31 (87%) | 22 de 31 (71%) | 80 de 89 (90%) | 67 de 89 (75%) |
-| Perguntou quando devia | 5 de 5 | 2 de 5 | 13 de 13 | 11 de 13 |
+| **Erro silencioso** | **0 de 40 itens (0%)** | 4 de 40 (10%) | 4 de 36 (11%) | 7 de 36 (19%) |
+| Itens certos, sem perguntar | 28 de 35 (80%) | 25 de 35 (71%) | 27 de 31 (87%) | 22 de 31 (71%) |
+| Perguntou quando devia | 5 de 5 | 2 de 5 | 5 de 5 | 2 de 5 |
+| Perguntas à toa | 12 em 35 itens | 14 em 35 | 8 em 31 | 14 em 31 |
 
 "Sem IA" é o mesmo caminho com expressões regulares no lugar do modelo.
 
-**A meta era no máximo 2% de erro silencioso, e o leitor não chegou lá.** O 0% das 28 era otimista, porque as regras foram feitas olhando para elas. Com 36 itens a margem também é grande: o valor real pode estar entre 4% e 25%. Os quatro erros:
+**A primeira prova reprovou o leitor.** A meta era no máximo 2% de erro silencioso, e deu 11%. O pior caso foi um item cancelado: o cliente pediu uma caixa de pasta, no fim escreveu "pode tirar", e ela continuou no pedido sem nenhum aviso. Hoje, se o cliente volta a falar de um item que já pediu, ou diz "pode tirar" e "cancela tudo", o item vira pergunta.
 
-- **Item cancelado:** o cliente pediu uma caixa de pasta e, no fim da mensagem, disse "pode tirar". A pasta continuou no pedido, sem nenhum aviso. É o pior dos quatro.
-- **"1 caixa de caneta azul e mais 20 avulsas da mesma":** as 20 viraram pergunta, mas a linha da caixa ficou como se estivesse completa.
-- **"O A4 comum, o de setenta e cinco"** (dois itens): a IA entendeu "o de setenta e cinco" como "o de sempre" e trouxe o pedido anterior. Os itens vieram marcados para confirmar, mas com a quantidade errada.
+**A segunda prova é com mensagens novas,** escritas sem ver o código, o prompt nem os erros da primeira, e não teve erro silencioso. O que ela mostra de ruim:
 
-Os quatro foram corrigidos. Se o cliente volta a falar de um item que já pediu, ou diz "pode tirar" e "cancela tudo", o item não some nem passa direto: vira pergunta. "Mais 20 da mesma" pega o produto do item anterior. Com as correções, essas 12 mensagens não têm mais nenhum erro silencioso, mas isso já não prova nada, porque o leitor foi corrigido olhando para elas. Uma segunda prova, com 12 mensagens novas, está guardada e ainda não foi medida.
+- **Pergunta demais.** Só 80% dos itens saíram certos sem perguntar, e a meta era 90%. "30 cad broxura" e "fita transparente larga", por exemplo, viraram pergunta sem precisar.
+- **A amostra é pequena.** Com 40 itens, zero erro ainda permite um valor real de até 9%. Não dá para afirmar que a meta de 2% foi atingida.
 
 De qualquer forma, todo pedido lido passa por uma pessoa antes de ser aprovado. A tabela completa, com outro modelo e outro prompt, está em [`api/avaliacao/RESULTADO.md`](api/avaliacao/RESULTADO.md).
 
