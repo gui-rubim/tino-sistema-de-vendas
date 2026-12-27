@@ -912,7 +912,7 @@ export interface components {
          * Duvida
          * @enum {string}
          */
-        Duvida: "produto" | "quantidade" | "medida" | "confirmar";
+        Duvida: "produto" | "quantidade" | "medida" | "confirmar" | "mudou";
         /**
          * EmEmbalagens
          * @description 27 unidades, em caixa com 12, são 2 embalagens e 3 soltas.

@@ -181,6 +181,7 @@ def test_medida_com_nomes_parecidos_ou_iguais() -> None:
         ("caixa de mouse com fio", None, ("mouse com fio", "caixa")),
         ("cx. de caneta", "cx", ("caneta", "cx")),
         ("resmas de A4 75g", "resmas", ("A4 75g", "resmas")),
+        ("caixa daquele mouse", None, ("mouse", "caixa")),
         ("caderno de 10 matérias", None, ("caderno de 10 matérias", None)),
         ("caixa organizadora", None, ("caixa organizadora", None)),
         ("resma A4 75g", "resmas", ("A4 75g", "resmas")),

@@ -289,6 +289,105 @@ def test_o_de_sempre_de_quem_nunca_comprou(empresa: EmpresaDeTeste, ia: LeitorFa
     assert (vazio["produto"], vazio["duvidas"]) == (None, ["produto", "quantidade"])
 
 
+def test_o_que_o_cliente_cancelou_vira_pergunta(cheia: EmpresaDeTeste, ler: Ler) -> None:
+    mensagem = ler(
+        "2 cx de caneta azul e 1 caixa de pasta suspensa.\nAinda temos pasta, pode tirar",
+        item("2 cx de caneta azul", "caneta azul", 2, "cx"),
+        item("1 caixa de pasta suspensa", "pasta suspensa", 1, "caixa"),
+    )
+    caneta, pasta = mensagem["itens"]
+    assert caneta["duvidas"] == []
+    # Continua na lista: quem decide é a pessoa.
+    assert (pasta["duvidas"], pasta["unidades"]) == (["mudou"], 50)
+    _virar_pedido(cheia, mensagem, espera=409)
+
+    _responder(cheia, mensagem, {"item_id": pasta["id"], "ignorar": True})
+    (so_a_caneta,) = _virar_pedido(cheia, mensagem)["itens"]
+    assert so_a_caneta["codigo"] == "CAN-AZ-07"
+
+
+def test_o_que_o_cliente_trocou_nao_vira_apelido(cheia: EmpresaDeTeste, ler: Ler) -> None:
+    mensagem = ler(
+        "3 cx de caneta vermelha. aliás, em vez da vermelha manda preta, 5",
+        item("3 cx de caneta vermelha", "caneta vermelha", 3, "cx"),
+    )
+    (caneta,) = mensagem["itens"]
+    assert caneta["produto"] is None
+    assert caneta["duvidas"] == ["mudou", "produto", "quantidade"]
+    opcoes = {opcao["codigo"]: opcao["id"] for opcao in caneta["opcoes"]}
+    assert {"CAN-VM-07", "CAN-PT-07"} <= set(opcoes)
+
+    # Em duas respostas, porque depois da primeira o item já não está marcado como trocado.
+    _responder(cheia, mensagem, {"item_id": caneta["id"], "quantidade": 5})
+    certa = _responder(
+        cheia, mensagem, {"item_id": caneta["id"], "produto_id": opcoes["CAN-PT-07"]}
+    )
+    (caneta,) = certa["itens"]
+    assert (caneta["duvidas"], caneta["unidades"]) == ([], 250)
+    # "Caneta vermelha" não pode virar a preta no próximo pedido.
+    apelidos = cheia.cliente().get(f"/api/clientes/{mensagem['cliente_id']}/apelidos").json()
+    assert apelidos == []
+
+
+def test_mais_da_mesma_e_o_produto_do_item_anterior(cheia: EmpresaDeTeste, ler: Ler) -> None:
+    mensagem = ler(
+        "1 caixa de caneta azul e mais 20 avulsas da mesma",
+        item("1 caixa de caneta azul", "caneta azul", 1, "caixa"),
+        item("20 avulsas da mesma", "avulsas da mesma", 20),
+    )
+    assert [cada["duvidas"] for cada in mensagem["itens"]] == [[], []]
+    (caneta,) = _virar_pedido(cheia, mensagem)["itens"]
+    assert (caneta["codigo"], caneta["quantidade"]) == ("CAN-AZ-07", 70)
+
+
+def test_a_mesma_so_com_certeza_e_nunca_vira_apelido(cheia: EmpresaDeTeste, ler: Ler) -> None:
+    da_mesma = item("mais 20 da mesma", "da mesma", 20)
+    # A IA pulou os cadernos, e "a mesma" pode ser deles.
+    pulou = ler(
+        "1 caixa de caneta azul, 3 cadernos brochura, mais 20 da mesma",
+        item("1 caixa de caneta azul", "caneta azul", 1, "caixa"),
+        da_mesma,
+    )
+    assert pulou["itens"][1]["duvidas"] == ["produto"]
+    assert ler("mais 20 da mesma", da_mesma)["itens"][0]["duvidas"] == ["produto"]
+
+    # O anterior também está em dúvida: as mesmas opções.
+    mensagem = ler(
+        "5 resmas de papel A4 e mais 20 da mesma",
+        item("5 resmas de papel A4", "papel A4", 5, "resmas"),
+        da_mesma,
+    )
+    papel, mesma = mensagem["itens"]
+    assert mesma["duvidas"] == ["produto"]
+    assert _codigos(mesma["opcoes"]) == _codigos(papel["opcoes"])
+    escolhido = {"item_id": mesma["id"], "produto_id": mesma["opcoes"][0]["id"]}
+    _responder(cheia, mensagem, escolhido)
+    apelidos = cheia.cliente().get(f"/api/clientes/{mensagem['cliente_id']}/apelidos").json()
+    assert apelidos == []
+
+
+def test_nem_tudo_que_a_ia_chama_de_sempre_e_o_ultimo_pedido(ler: Ler) -> None:
+    # Só descreve o item que veio logo antes.
+    (papel,) = ler(
+        "me vê dez resmas do papel A4, o de setenta e cinco",
+        item("dez resmas do papel A4", "papel A4", 10, "resmas"),
+        repetir="o de setenta e cinco",
+        cliente="Copiadora",
+    )["itens"]
+    assert (papel["produto"]["codigo"], papel["unidades"]) == ("PAP-A4-75", 10)
+    assert papel["trecho"] == "dez resmas do papel A4, o de setenta e cinco"
+
+    borracha = item("5 borrachas brancas", "borracha branca", 5)
+    como = {"repetir": "como sempre", "cliente": "Copiadora"}
+    # É o jeito de pagar.
+    assert (
+        len(ler("5 borrachas brancas. pago na entrega como sempre", borracha, **como)["itens"]) == 1
+    )
+    # Aqui é o pedido, e perder isso seria pior.
+    assert len(ler("5 borrachas brancas e o resto como sempre", borracha, **como)["itens"]) == 2
+    assert len(ler("pode entregar como sempre", **como)["itens"]) == 1
+
+
 def test_preco_citado_so_avisa(cheia: EmpresaDeTeste, ler: Ler) -> None:
     mensagem = ler(
         "10 borrachas a 0,50 e 1 cx de lápis preto por 136,80",

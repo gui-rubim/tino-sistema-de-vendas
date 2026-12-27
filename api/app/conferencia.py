@@ -21,6 +21,8 @@ class Duvida(StrEnum):
     MEDIDA = "medida"
     # Veio do pedido anterior, porque o cliente pediu "o de sempre".
     CONFIRMAR = "confirmar"
+    # O cliente pediu e depois tirou, trocou ou corrigiu na mesma mensagem.
+    MUDOU = "mudou"
 
 
 def _sem_acento(texto: str) -> str:
@@ -223,7 +225,7 @@ def _normal(palavra: str) -> str:
 
 def tirar_medida(descricao: str, unidade: str | None) -> tuple[str, str | None]:
     """A IA às vezes devolve "caixa de mouse" como produto. A caixa é a medida, e não o produto."""
-    achada = re.match(r"\s*(\w+)\.?\s+(d[eoa]s?\s+)?(?=\S)", descricao)
+    achada = re.match(r"\s*(\w+)\.?\s+((?:d[eoa]s?|daquel[ea]s?|dess[ea]s?)\s+)?(?=\S)", descricao)
     if not achada:
         return descricao, unidade
     primeira = _normal("".join(palavras(achada[1])))
@@ -279,7 +281,7 @@ _SEM_VALOR = {
     "a", "o", "as", "os", "um", "uma", "uns", "umas", "de", "da", "do", "das", "dos", "e", "em",
     "no", "na", "para", "pra", "por", "mais", "aquele", "aquela", "aqueles", "aquelas", "daquele",
     "daquela", "daqueles", "daquelas", "esse", "essa", "desse", "dessa", "este", "esta", "tipo",
-    "me", "manda", "mande", "quero", "ve", "favor", "fechada", "fechadas", "solta", "soltas",
+    "me", "manda", "mande", "quero", "faz", "ve", "favor", "fechada", "fechadas", "solta", "soltas",
     "avulsa", "avulsas", "avulso", "avulsos",
 }  # fmt: skip
 
@@ -314,6 +316,18 @@ def _apoiada(palavra: str, escritas: Iterable[str]) -> bool:
     )
 
 
+def para_comparar(escritas: Iterable[str]) -> list[str]:
+    """As palavras que podem falar de um produto, escritas como em `para_procurar`."""
+    return [
+        singular(palavra)
+        for escrita in escritas
+        if (palavra := _MESMA_COISA.get(escrita, escrita))
+        and palavra not in _SEM_VALOR
+        and _normal(palavra) not in _MEDIDAS
+        and (len(palavra) > 2 or any(letra.isdigit() for letra in palavra))
+    ]
+
+
 def para_procurar(descricao: str, trecho: str) -> list[str]:
     """As palavras da descrição que têm apoio no trecho.
 
@@ -334,6 +348,51 @@ def para_procurar(descricao: str, trecho: str) -> list[str]:
     # "64 GB" que a IA deixou de fora ou trocou muda o produto.
     uteis += re.findall(rf"(?<![\d,.])(\d+)\s*{_DO_PRODUTO}", _sem_acento(trecho))
     return list(dict.fromkeys(uteis))
+
+
+# "20 da mesma" só faz sentido junto do item anterior. Como apelido, valeria para qualquer coisa.
+_APONTAM = {"mesmo", "mesma", "desse", "dessa", "deste", "desta", "dele", "dela", "disso"}
+
+
+def serve_de_apelido(procuradas: Iterable[str]) -> bool:
+    return not _APONTAM & set(procuradas)
+
+
+def e_o_mesmo(procuradas: list[str]) -> bool:
+    """ "20 avulsas da mesma": o produto é o do item anterior. "Da mesma cor" já é outra coisa."""
+    return bool(procuradas) and set(procuradas) <= {"mesmo", "mesma"}
+
+
+# "Pago na entrega como sempre" e "não precisa entregar hoje" não falam dos produtos.
+OUTRO_ASSUNTO = re.compile(
+    r"\b(?:pag\w+|boleto|pix|nota|fatur\w+|dinheiro|cartao|deposit\w+|transfer\w+|entreg\w+"
+    r"|endereco|horario|frete|cadastro|portaria)\b"
+)
+_DE_ANTES = re.compile(
+    r"\b(?:sempre|mesm[ao]s?|igual\w*|repet\w+|ultim[ao]s?|anterior\w*|passad[ao]s?|costum\w+|novo"
+    r"|vez|antes|pedidos?|compras?|mes|semana|lista|normal|habitual)\b"
+)
+
+
+def so_o_jeito(parte: str, texto: str) -> bool:
+    """ "Pago na entrega como sempre": a IA achou que era "o de sempre", mas é o jeito de pagar."""
+    if not re.match(r"\s*(?:como|conforme)\b", _sem_acento(parte)):
+        return False
+    frases = re.split(r"[\n;!?,]|\.(?=\s|$)", texto)
+    onde = [frase for frase in frases if quantas_vezes(parte, frase)]
+    return bool(onde) and all(OUTRO_ASSUNTO.search(" ".join(palavras(frase))) for frase in onde)
+
+
+def fala_de_antes(parte: str) -> bool:
+    """ "O de sempre" e "igual ao mês passado" falam. "O de setenta e cinco" é um produto."""
+    return bool(_DE_ANTES.search(" ".join(palavras(parte))))
+
+
+def emendar(trecho: str, parte: str, texto: str) -> str | None:
+    """O trecho com a parte que vem logo depois, como está na mensagem. Vazio se não vem logo."""
+    escrita = [r"[\W_]+".join(map(re.escape, re.findall(r"\w+", um))) for um in (trecho, parte)]
+    achado = re.search(r"\b" + r"[\W_]+".join(escrita) + r"\b", texto, re.IGNORECASE)
+    return achado[0] if achado else None
 
 
 def nao_lidas(texto: str, trechos: Iterable[str]) -> list[tuple[str, str]]:

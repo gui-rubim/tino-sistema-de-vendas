@@ -16,17 +16,23 @@ from sqlalchemy.orm import Session
 
 from app import cota
 from app.acesso import TRAVA
-from app.busca import parecidos, procurar
+from app.busca import MAIS_OPCOES, Achado, parecidos, procurar
 from app.conferencia import (
     Duvida,
     conferir_medida,
     conferir_quantidade,
+    e_o_mesmo,
     em_inteiros,
+    emendar,
+    fala_de_antes,
     nao_lidas,
     palavras,
     para_procurar,
     preco,
     quantas_vezes,
+    quantidades,
+    serve_de_apelido,
+    so_o_jeito,
     tirar_medida,
 )
 from app.config import Config
@@ -45,6 +51,7 @@ from app.modelos import (
     StatusDoPedido,
     UsoDaIA,
 )
+from app.mudancas import mudancas
 from app.prazos import data_pedida
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
@@ -130,11 +137,15 @@ def _aplicar(db: Session, mensagem: Mensagem, leitura: Leitura, lida: MensagemLi
         descartados.append(trecho)
         return None
 
+    lidos_pela_ia, repetir = _separar_repeticao(lida, texto)
     itens: list[ItemDaMensagem] = []
     vistos: Counter[tuple[str, ...]] = Counter()
-    for item in lida.itens:
+    # O item logo antes, para "mais 20 da mesma". Vazio se a IA inventou o anterior.
+    anterior: ItemDaMensagem | None = None
+    for item in lidos_pela_ia:
         trecho = copiado(item.trecho)
         if trecho is None:
+            anterior = None
             continue
         # O mesmo trecho e o mesmo produto de novo: a IA repetiu, e o cliente não pediu dobrado.
         igual = (*palavras(trecho), "|", *palavras(item.descricao))
@@ -142,8 +153,10 @@ def _aplicar(db: Session, mensagem: Mensagem, leitura: Leitura, lida: MensagemLi
         if vistos[igual] > quantas_vezes(trecho, texto):
             descartados.append(trecho)
         else:
-            itens.append(_conferir(db, mensagem, item, trecho))
-    repetir, entrega, observacao = map(copiado, (lida.repetir, lida.entrega, lida.observacao))
+            anterior = _conferir(db, mensagem, item, trecho, anterior)
+            itens.append(anterior)
+    _marcar_mudancas(db, mensagem, itens)
+    repetir, entrega, observacao = map(copiado, (repetir, lida.entrega, lida.observacao))
     if repetir:
         itens += _do_pedido_anterior(db, mensagem, repetir)
     if lida.itens or repetir:
@@ -163,6 +176,42 @@ def _aplicar(db: Session, mensagem: Mensagem, leitura: Leitura, lida: MensagemLi
     leitura.descartados = descartados
     leitura.status = StatusDaLeitura.PRONTA
     leitura.terminada_em = db.execute(select(func.now())).scalar_one()
+
+
+def _separar_repeticao(lida: MensagemLida, texto: str) -> tuple[list[ItemLido], str | None]:
+    """A IA às vezes chama de "o de sempre" o que só descreve o item ou o jeito de pagar."""
+    parte = lida.repetir
+    if not parte or not lida.itens:
+        return lida.itens, parte
+    if so_o_jeito(parte, texto):
+        return lida.itens, None
+    if not fala_de_antes(parte):
+        for i, item in enumerate(lida.itens):
+            # "Dez resmas do A4 comum, o de setenta e cinco": é o mesmo item.
+            if trecho := emendar(item.trecho, parte, texto):
+                descricao = f"{item.descricao} {parte}"
+                inteiro = item.model_copy(update={"trecho": trecho, "descricao": descricao})
+                return [*lida.itens[:i], inteiro, *lida.itens[i + 1 :]], None
+    return lida.itens, parte
+
+
+def _marcar_mudancas(db: Session, mensagem: Mensagem, itens: list[ItemDaMensagem]) -> None:
+    """O que o cliente pediu e depois tirou ou trocou fica no lugar, mas vira pergunta."""
+    lidos = [(item.trecho, item.procurado) for item in itens]
+    for i, mudanca in mudancas(mensagem.texto, lidos).items():
+        item = itens[i]
+        duvidas = {*item.duvidas, Duvida.MUDOU}
+        if mudanca.quantidade:
+            duvidas.add(Duvida.QUANTIDADE)
+        # "Em vez da preta manda azul": o produto certo pode ser outro, então ninguém escolhe.
+        novas = list(mudanca.novas)
+        if item.produto_id and novas and parecidos(db, mensagem.empresa_id, novas):
+            outros = parecidos(db, mensagem.empresa_id, [*item.procurado.split(), *novas])
+            opcoes = [item.produto_id, *(produto.id for produto in outros)]
+            item.opcoes = list(dict.fromkeys(opcoes))[:MAIS_OPCOES]
+            item.produto_id = item.achado_por = None
+            duvidas.add(Duvida.PRODUTO)
+        item.duvidas = sorted(duvidas)
 
 
 def _trocar_itens(
@@ -233,10 +282,39 @@ def _o_que_a_ia_pulou(db: Session, mensagem: Mensagem, lidos: list[str]) -> list
     return itens
 
 
-def _conferir(db: Session, mensagem: Mensagem, item: ItemLido, trecho: str) -> ItemDaMensagem:
+def _do_anterior(
+    db: Session, mensagem: Mensagem, trecho: str, anterior: ItemDaMensagem | None
+) -> Achado:
+    """ "1 caixa de caneta azul e mais 20 da mesma": o produto, ou a dúvida, do item anterior."""
+    if anterior is None:
+        return Achado()
+    # Se há outra quantidade no meio, "a mesma" pode ser de um item que a IA pulou.
+    juntos = re.search(
+        rf"{re.escape(anterior.trecho)}(.*?){re.escape(trecho)}", mensagem.texto, re.DOTALL
+    )
+    if not juntos or quantidades(juntos[1]):
+        return Achado()
+    if anterior.produto_id:
+        produto = db.get_one(Produto, (mensagem.empresa_id, anterior.produto_id))
+        return Achado(produto, anterior.achado_por)
+    return Achado(
+        opcoes=[db.get_one(Produto, (mensagem.empresa_id, id_)) for id_ in anterior.opcoes]
+    )
+
+
+def _conferir(
+    db: Session,
+    mensagem: Mensagem,
+    item: ItemLido,
+    trecho: str,
+    anterior: ItemDaMensagem | None,
+) -> ItemDaMensagem:
     descricao, unidade = tirar_medida(item.descricao, item.unidade)
     procuradas = para_procurar(descricao, trecho)
-    achado = procurar(db, mensagem.empresa_id, mensagem.cliente_id, trecho, procuradas)
+    if e_o_mesmo(procuradas):
+        achado = _do_anterior(db, mensagem, trecho, anterior)
+    else:
+        achado = procurar(db, mensagem.empresa_id, mensagem.cliente_id, trecho, procuradas)
     sem_codigo = trecho
     if achado.produto and achado.por == AchadoPor.CODIGO:
         # "2 12AB": o 12 é do código, e não outra quantidade.
@@ -273,7 +351,7 @@ def _conferir(db: Session, mensagem: Mensagem, item: ItemLido, trecho: str) -> I
         empresa_id=mensagem.empresa_id,
         mensagem_id=mensagem.id,
         trecho=trecho,
-        procurado=" ".join(procuradas),
+        procurado=" ".join(procuradas) if serve_de_apelido(procuradas) else "",
         unidade=lida.unidade,
         preco_citado=preco(item.preco_citado) if _citou(item.preco_citado, trecho) else None,
         produto_id=achado.produto.id if achado.produto else None,

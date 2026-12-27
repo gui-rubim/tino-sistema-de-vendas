@@ -86,11 +86,15 @@ def _responder(
 ) -> None:
     item.respondido_por = acesso.usuario.id
     item.ignorado = dada.ignorar
+    procurado = item.procurado
+    if Duvida.MUDOU in item.duvidas:
+        # Quem trocou a caneta preta pela azul não chama a azul de "caneta preta".
+        item.procurado = ""
     if dada.ignorar:
         item.duvidas = []
         return
 
-    duvidas = {Duvida(duvida) for duvida in item.duvidas} - {Duvida.CONFIRMAR}
+    duvidas = {Duvida(duvida) for duvida in item.duvidas} - {Duvida.CONFIRMAR, Duvida.MUDOU}
     if dada.produto_id:
         produto = acesso.achar(Produto, dada.produto_id, "Produto")
         if not produto.ativo:
@@ -102,7 +106,7 @@ def _responder(
         item.produto_id = produto.id
         duvidas.discard(Duvida.PRODUTO)
         # "2 cx" pode ser caixa neste produto e não fazer sentido no outro.
-        item.medida = medida_do_produto(item.trecho, item.procurado, item.unidade, produto)
+        item.medida = medida_do_produto(item.trecho, procurado, item.unidade, produto)
     if dada.quantidade:
         item.quantidade = dada.quantidade
         duvidas.discard(Duvida.QUANTIDADE)

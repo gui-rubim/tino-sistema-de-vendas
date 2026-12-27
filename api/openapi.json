@@ -4459,7 +4459,8 @@
           "produto",
           "quantidade",
           "medida",
-          "confirmar"
+          "confirmar",
+          "mudou"
         ],
         "title": "Duvida"
       },
