@@ -141,6 +141,7 @@ function Pdf({ depois }: { depois: Depois }) {
         <BotaoDeAcao acao={receber} principal desligado={!cliente}>
           Ler PDF
         </BotaoDeAcao>
+        {!cliente && <small>Escolha o cliente para poder ler.</small>}
       </form>
     </section>
   )
