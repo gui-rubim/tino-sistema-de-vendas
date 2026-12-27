@@ -82,15 +82,23 @@ São 40 mensagens inventadas, cada uma com o pedido certo anotado: abreviação,
 
 O número que mais importa é o **erro silencioso**: o item saiu errado, sumiu ou sobrou, e ninguém foi avisado. Uma pergunta a mais custa um clique. Um erro silencioso só aparece quando a caixa errada chega no cliente.
 
-Resultado nas 28 mensagens usadas para melhorar o leitor, e por isso otimista:
+O leitor foi melhorado olhando para 28 mensagens. As outras 12 ficaram guardadas e foram medidas uma vez só, no fim. São elas que valem:
 
-| | com IA | sem IA |
-|---|---|---|
-| Erro silencioso | 0 de 102 itens | 11 de 102 |
-| Itens certos, sem perguntar | 80 de 89 | 67 de 89 |
-| Perguntou quando devia | 13 de 13 | 11 de 13 |
+| | 12 guardadas, com IA | 12 guardadas, sem IA | 28 de ajuste, com IA | 28 de ajuste, sem IA |
+|---|---|---|---|---|
+| **Erro silencioso** | **4 de 36 itens (11%)** | 7 de 36 (19%) | 0 de 102 (0%) | 11 de 102 (11%) |
+| Itens certos, sem perguntar | 27 de 31 (87%) | 22 de 31 (71%) | 80 de 89 (90%) | 67 de 89 (75%) |
+| Perguntou quando devia | 5 de 5 | 2 de 5 | 13 de 13 | 11 de 13 |
 
-"Sem IA" é o mesmo caminho com expressões regulares no lugar do modelo. As outras 12 mensagens ficam separadas e ainda não foram medidas. A tabela completa, com outro modelo e outro prompt, está em [`api/avaliacao/RESULTADO.md`](api/avaliacao/RESULTADO.md).
+"Sem IA" é o mesmo caminho com expressões regulares no lugar do modelo.
+
+**A meta era no máximo 2% de erro silencioso, e o leitor ainda não chegou lá.** O 0% das 28 era otimista, porque as regras foram feitas olhando para elas. Com 36 itens a margem também é grande: o valor real pode estar entre 4% e 25%. Os quatro erros:
+
+- **Item cancelado:** o cliente pediu uma caixa de pasta e, no fim da mensagem, disse "pode tirar". A pasta continuou no pedido, sem nenhum aviso. É o pior dos quatro.
+- **"1 caixa de caneta azul e mais 20 avulsas da mesma":** as 20 viraram pergunta, mas a linha da caixa ficou como se estivesse completa.
+- **"O A4 comum, o de setenta e cinco"** (dois itens): a IA entendeu "o de setenta e cinco" como "o de sempre" e trouxe o pedido anterior. Os itens vieram marcados para confirmar, mas com a quantidade errada.
+
+Por isso todo pedido lido passa por uma pessoa antes de ser aprovado. A tabela completa, com outro modelo e outro prompt, está em [`api/avaliacao/RESULTADO.md`](api/avaliacao/RESULTADO.md).
 
 As leituras da IA ficam gravadas em `api/avaliacao/respostas`, então medir de novo não gasta cota:
 
