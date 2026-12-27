@@ -61,7 +61,7 @@ Em `/api/docs`, `GET /api/mensagens/exemplos` mostra cinco mensagens prontas e `
 A IA só transcreve. Quem confere é o código, e quem decide é uma pessoa.
 
 1. A IA copia da mensagem os trechos com produto, quantidade, medida, preço citado e data. Ela não recebe o catálogo, os preços, o estoque nem o nome do cliente.
-2. O código procura cada trecho na mensagem. O que não está escrito lá é descartado e anotado.
+2. O código procura cada trecho na mensagem. O que não está escrito lá é descartado e anotado. O contrário também: uma parte com quantidade e nome de produto que a IA pulou vira pergunta.
 3. O produto é procurado pelo código, pelo apelido que aquele cliente já usou e pelo nome parecido. Se mais de um serve, a API pergunta e mostra até cinco opções. Também pergunta quando falta a quantidade ou quando não dá para saber se é caixa ou unidade.
 4. A resposta fica guardada como apelido daquele cliente, e na próxima mensagem a mesma pergunta não aparece.
 5. O rascunho segue o caminho dos outros pedidos, com o preço do sistema, o estoque, o crédito e a liberação do gerente.
@@ -75,6 +75,28 @@ As leituras esperam em uma fila no próprio PostgreSQL. Se a API cair no meio de
 O texto da mensagem é enviado para a Groq. Na demonstração, não cole pedido de gente de verdade.
 
 O texto do PDF é tirado sem IA, em um processo separado com limite de tempo e de memória. A demonstração não recebe arquivos e usa o PDF de exemplo.
+
+## Quanto a leitura acerta
+
+São 40 mensagens inventadas, cada uma com o pedido certo anotado: abreviação, erro de digitação, áudio transcrito, lista longa, produto que não existe, "o de sempre", quem muda de ideia no meio e conversa que nem é pedido. O leitor é medido pelo mesmo caminho de uma mensagem de verdade.
+
+O número que mais importa é o **erro silencioso**: o item saiu errado, sumiu ou sobrou, e ninguém foi avisado. Uma pergunta a mais custa um clique. Um erro silencioso só aparece quando a caixa errada chega no cliente.
+
+Resultado nas 28 mensagens usadas para melhorar o leitor, e por isso otimista:
+
+| | com IA | sem IA |
+|---|---|---|
+| Erro silencioso | 0 de 102 itens | 11 de 102 |
+| Itens certos, sem perguntar | 80 de 89 | 67 de 89 |
+| Perguntou quando devia | 13 de 13 | 11 de 13 |
+
+"Sem IA" é o mesmo caminho com expressões regulares no lugar do modelo. As outras 12 mensagens ficam separadas e ainda não foram medidas. A tabela completa, com outro modelo e outro prompt, está em [`api/avaliacao/RESULTADO.md`](api/avaliacao/RESULTADO.md).
+
+As leituras da IA ficam gravadas em `api/avaliacao/respostas`, então medir de novo não gasta cota:
+
+```bash
+docker compose run --build --rm testes sh -c "python -m app.preparar_banco && python -m avaliacao.medir --detalhes"
+```
 
 ## Como uma empresa não vê a outra
 
