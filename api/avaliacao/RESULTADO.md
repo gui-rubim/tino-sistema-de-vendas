@@ -15,3 +15,19 @@ O leitor foi melhorado olhando para elas, então o resultado aqui é otimista.
 | Data de entrega certa | 8 de 10 (80%) | 7 de 9 (78%) | 6 de 8 (75%) | 8 de 11 (73%) | 6 de 9 (67%) |
 | Tokens por mensagem | 1198 | 1325 | 1230 | 1115 | 0 |
 | Tempo por mensagem | 0.9 s | 0.8 s | 0.7 s | 0.8 s | 0.0 s |
+
+## As 12 separadas
+
+Ficaram fora de todo ajuste. São a medida mais honesta, mas são poucas.
+
+| | gpt-oss-120b, prompt 1bbcd2b9 (no ar) | sem IA |
+|---|---|---|
+| **Erro silencioso** | **4 de 36 (11%)** | **7 de 36 (19%)** |
+| Itens certos | 27 de 31 (87%) | 22 de 31 (71%) |
+| Perguntou quando devia | 5 de 5 (100%) | 2 de 5 (40%) |
+| Perguntou à toa | 8 de 31 (26%) | 14 de 31 (45%) |
+| Pedidos prontos, sem correção | 4 de 8 (50%) | 1 de 8 (12%) |
+| Viu que não era pedido | 1 de 1 (100%) | 0 de 1 (0%) |
+| Data de entrega certa | 3 de 5 (60%) | 3 de 4 (75%) |
+| Tokens por mensagem | 1164 | 0 |
+| Tempo por mensagem | 1.1 s | 0.0 s |

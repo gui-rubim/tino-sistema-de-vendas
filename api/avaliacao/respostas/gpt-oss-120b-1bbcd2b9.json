@@ -1043,6 +1043,408 @@
     "observacao": "com o desconto aplicado",
     "repetir": null
    }
+  },
+  "direta-4": {
+   "texto": "99c7c9244ff5",
+   "tokens": 1072,
+   "duracao_ms": 993,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "6 estojos de lápis de cor de 24 cores",
+      "descricao": "estojos de lápis de cor de 24 cores",
+      "quantidade": 6.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "5 borrachas brancas",
+      "descricao": "borrachas brancas",
+      "quantidade": 5.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": "na entrega",
+    "observacao": null,
+    "repetir": "como sempre"
+   }
+  },
+  "direta-5": {
+   "texto": "900b21102c2d",
+   "tokens": 1010,
+   "duracao_ms": 1174,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "8 resmas de A3",
+      "descricao": "resma de A3",
+      "quantidade": 8.0,
+      "unidade": "resmas",
+      "preco_citado": null
+     }
+    ],
+    "entrega": "amanhã",
+    "observacao": "E me avisa quando chegar o papel fotográfico, por favor, que tem cliente perguntando.",
+    "repetir": null
+   }
+  },
+  "abreviada-1": {
+   "texto": "67812a975ac1",
+   "tokens": 1089,
+   "duracao_ms": 1417,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "3 cx canet azul",
+      "descricao": "canet azul",
+      "quantidade": 3.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 cx vermelha",
+      "descricao": "vermelha",
+      "quantidade": 1.0,
+      "unidade": "cx",
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 pct cad brochura 96 fls",
+      "descricao": "cad brochura 96 fls",
+      "quantidade": 2.0,
+      "unidade": "pct",
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "abreviada-2": {
+   "texto": "995940fd1b0f",
+   "tokens": 1062,
+   "duracao_ms": 935,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "15 resma A4 75gr",
+      "descricao": "resma A4 75gr",
+      "quantidade": 15.0,
+      "unidade": "resma",
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 tonner mod 15",
+      "descricao": "tonner mod 15",
+      "quantidade": 2.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": "amanha cedo",
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "por_extenso-5": {
+   "texto": "2c95133c24f7",
+   "tokens": 1193,
+   "duracao_ms": 1312,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "meio cento de pasta suspensa",
+      "descricao": "pasta suspensa",
+      "quantidade": 0.5,
+      "unidade": "cento",
+      "preco_citado": null
+     },
+     {
+      "trecho": "dez resmas do A4 comum",
+      "descricao": "A4 comum",
+      "quantidade": 10.0,
+      "unidade": "resmas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "uma dúzia de caneta preta, aquela simples mesmo, não a de gel",
+      "descricao": "caneta preta",
+      "quantidade": 1.0,
+      "unidade": "dúzia",
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": "o de setenta e cinco"
+   }
+  },
+  "caixa_e_unidade-1": {
+   "texto": "f8c45fd63740",
+   "tokens": 1406,
+   "duracao_ms": 953,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "4 caixas de papel A4 75g",
+      "descricao": "papel A4 75g",
+      "quantidade": 4.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 caixa de caneta azul",
+      "descricao": "caneta azul",
+      "quantidade": 1.0,
+      "unidade": "caixa",
+      "preco_citado": null
+     },
+     {
+      "trecho": "20 avulsas da mesma",
+      "descricao": "avulsas da mesma",
+      "quantidade": 20.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "15 cadernos universitários de 10 matérias",
+      "descricao": "cadernos universitários de 10 matérias",
+      "quantidade": 15.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 pacotes de pasta com elástico",
+      "descricao": "pasta com elástico",
+      "quantidade": 2.0,
+      "unidade": "pacotes",
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": "Qualquer coisa liga no ramal da secretaria.",
+    "repetir": null
+   }
+  },
+  "lista_longa-1": {
+   "texto": "f0754a2488cc",
+   "tokens": 1641,
+   "duracao_ms": 1237,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "Papel sulfite A4 75 g: 20 caixas",
+      "descricao": "Papel sulfite A4 75 g",
+      "quantidade": 20.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Lápis preto HB: 5 caixas",
+      "descricao": "Lápis preto HB",
+      "quantidade": 5.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Lápis de cor 24 cores: 60 estojos",
+      "descricao": "Lápis de cor 24 cores",
+      "quantidade": 60.0,
+      "unidade": "estojos",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Borracha branca: 6 caixas",
+      "descricao": "Borracha branca",
+      "quantidade": 6.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Cola em bastão 40 g: 5 caixas",
+      "descricao": "Cola em bastão 40 g",
+      "quantidade": 5.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Marcador de quadro branco preto: 3 caixas",
+      "descricao": "Marcador de quadro branco preto",
+      "quantidade": 3.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Caneta esferográfica azul: 4 caixas",
+      "descricao": "Caneta esferográfica azul",
+      "quantidade": 4.0,
+      "unidade": "caixas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Caneta esferográfica vermelha: 1 caixa",
+      "descricao": "Caneta esferográfica vermelha",
+      "quantidade": 1.0,
+      "unidade": "caixa",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Caderno brochura 96 folhas: 120 unidades",
+      "descricao": "Caderno brochura 96 folhas",
+      "quantidade": 120.0,
+      "unidade": "unidades",
+      "preco_citado": null
+     },
+     {
+      "trecho": "Pasta com elástico: 15 pacotes",
+      "descricao": "Pasta com elástico",
+      "quantidade": 15.0,
+      "unidade": "pacotes",
+      "preco_citado": null
+     }
+    ],
+    "entrega": "até 15 de janeiro",
+    "observacao": "Qualquer dúvida, estamos à disposição.",
+    "repetir": null
+   }
+  },
+  "vaga-3": {
+   "texto": "d5282867630f",
+   "tokens": 1104,
+   "duracao_ms": 812,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "borracha",
+      "descricao": "borracha",
+      "quantidade": null,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "caneta azul",
+      "descricao": "caneta azul",
+      "quantidade": null,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "3 resmas de papel",
+      "descricao": "papel",
+      "quantidade": 3.0,
+      "unidade": "resmas",
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "nao_existe-1": {
+   "texto": "8fe6d50e32be",
+   "tokens": 1232,
+   "duracao_ms": 1146,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "10 resmas de papel A4 75 g",
+      "descricao": "papel A4 75 g",
+      "quantidade": 10.0,
+      "unidade": "resmas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "2 grampeadores de mesa",
+      "descricao": "grampeadores de mesa",
+      "quantidade": 2.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "5 caixinhas de grampo 26/6",
+      "descricao": "caixinhas de grampo 26/6",
+      "quantidade": 5.0,
+      "unidade": null,
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 calculadora de mesa",
+      "descricao": "calculadora de mesa",
+      "quantidade": 1.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "de_sempre-2": {
+   "texto": "a2de4834083a",
+   "tokens": 976,
+   "duracao_ms": 839,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "3 agendas pras professoras",
+      "descricao": "agendas",
+      "quantidade": 3.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": null,
+    "observacao": null,
+    "repetir": "o mesmo do mês passado"
+   }
+  },
+  "nao_e_pedido-1": {
+   "texto": "9ee1d6e72a78",
+   "tokens": 903,
+   "duracao_ms": 724,
+   "lida": {
+    "itens": [],
+    "entrega": null,
+    "observacao": null,
+    "repetir": null
+   }
+  },
+  "mudou_de_ideia-2": {
+   "texto": "e730473daac2",
+   "tokens": 1277,
+   "duracao_ms": 1252,
+   "lida": {
+    "itens": [
+     {
+      "trecho": "10 resmas de papel A4 75g",
+      "descricao": "papel A4 75g",
+      "quantidade": 10.0,
+      "unidade": "resmas",
+      "preco_citado": null
+     },
+     {
+      "trecho": "1 caixa de pasta suspensa",
+      "descricao": "pasta suspensa",
+      "quantidade": 1.0,
+      "unidade": "caixa",
+      "preco_citado": null
+     },
+     {
+      "trecho": "20 canetas pretas",
+      "descricao": "canetas azul",
+      "quantidade": 20.0,
+      "unidade": null,
+      "preco_citado": null
+     }
+    ],
+    "entrega": "até sexta",
+    "observacao": "Acabei de olhar no armário e ainda temos pasta suspensa, pode tirar. E em vez da caneta preta manda azul, por favor.",
+    "repetir": null
+   }
   }
  }
 }
