@@ -65,7 +65,7 @@ test('gerente cadastra, muda preço, ajusta o estoque e vê tudo no histórico',
   await entrar(page, 'gerente')
   await abrirPeloMenu(page, 'Produtos')
   await page.getByRole('link', { name: 'Novo produto' }).click()
-  await page.getByLabel('Código').fill('TES-01')
+  await page.getByLabel('Código', { exact: true }).fill('TES-01')
   await page.getByLabel('Nome', { exact: true }).fill('Tesoura escolar')
   await page.getByLabel('Unidades por embalagem').fill('12')
   await page.getByLabel('Preço por unidade').fill('7.5')
