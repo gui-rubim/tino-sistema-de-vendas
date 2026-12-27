@@ -1,21 +1,549 @@
-/* Visual provisório: só o necessário para ler e usar. O definitivo vem depois. */
+/* Visual provisório: limpo e legível, sem decoração. O definitivo vem depois.
+   As cores ficam só aqui no começo, para dar para trocar tudo em um lugar. */
+
 :root {
   color-scheme: light dark;
+  --fundo: light-dark(#ffffff, #16181b);
+  --fundo-suave: light-dark(#f4f5f6, #202327);
+  --texto: light-dark(#1c1f23, #e8eaed);
+  --texto-suave: light-dark(#5a626b, #a7afb8);
+  --linha: light-dark(#d8dce0, #3a4047);
+  --principal: light-dark(#1f5fbf, #8ab4f8);
+  --sobre-principal: light-dark(#ffffff, #10233f);
+  --bom: light-dark(#176b3a, #7fd6a0);
+  --atencao: light-dark(#8a5300, #f0bd6b);
+  --ruim: light-dark(#a92b2b, #f2a0a0);
+  --marcado: light-dark(#ffe48a, #6b5300);
+
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
 }
 
-header,
-main {
-  max-width: 45rem;
-  margin: 0 auto;
-  padding: 1rem;
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.6rem;
+  line-height: 1.25;
 }
 
-header a {
+h2 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+p {
+  margin: 0.5rem 0;
+}
+
+small {
+  color: var(--texto-suave);
+}
+
+a {
+  color: var(--principal);
+}
+
+ul,
+ol {
+  padding-left: 1.25rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--principal);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* Estrutura */
+
+header,
+.demonstracao,
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+  border-bottom: 1px solid var(--linha);
+}
+
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+header nav a,
+header > a {
+  padding: 0.25rem 0;
+  text-decoration: none;
+}
+
+header nav a[aria-current='page'] {
   font-weight: 700;
+  border-bottom: 2px solid;
+}
+
+.marca {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.pessoa {
+  margin-left: auto;
+}
+
+.demonstracao {
+  border-bottom: 1px solid var(--linha);
+}
+
+.demonstracao p {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+/* Os botões ocupam a mesma linha do "Recomeçar" quando cabem. */
+.perfis {
+  display: contents;
+}
+
+.demonstracao > .linha > button {
+  margin-left: auto;
+}
+
+.demonstracao button {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.perfis button[aria-pressed='true'] {
+  color: var(--sobre-principal);
+  background: var(--principal);
+}
+
+.pular {
+  position: absolute;
+  left: -999rem;
+}
+
+.pular:focus {
+  left: 1rem;
+  z-index: 1;
+  padding: 0.5rem;
+  background: var(--fundo);
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Blocos */
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+/* Botão na altura da caixa de texto. */
+form.linha,
+.filtros,
+.lista > .linha {
+  align-items: flex-end;
+}
+
+/* Campos lado a lado: alinha em cima, porque só alguns têm dica embaixo. */
+form > .linha {
+  align-items: flex-start;
+}
+
+form[role='search'] {
+  flex: 1 1 18rem;
+  flex-wrap: nowrap;
+  max-width: 32rem;
+}
+
+.filtros {
+  margin-bottom: 1rem;
+}
+
+.lado-a-lado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 2rem;
+  align-items: start;
+}
+
+.lado-a-lado h2 {
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .fica-na-tela {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.aviso,
+.roteiro {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--principal);
+  background: var(--fundo-suave);
+}
+
+.aviso > :first-child {
+  margin-top: 0;
+}
+
+.aviso.erro {
+  border-left-color: var(--ruim);
+}
+
+.roteiro .linha {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.roteiro ol {
+  margin: 0.25rem 0 0;
+}
+
+.roteiro .feito {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+.roteiro [aria-current] {
+  font-weight: 700;
+}
+
+.vazio {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--texto-suave);
+  border: 1px dashed var(--linha);
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.entradas {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.cartao {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+}
+
+.cartao strong {
+  font-size: 1.3rem;
+}
+
+.lista {
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+.lista > li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--linha);
+}
+
+.lista .linha > :first-child {
+  margin-right: auto;
+}
+
+.cortado {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mudancas {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
+  border: 1px solid;
+  border-radius: 1rem;
+  white-space: nowrap;
+}
+
+.bom {
+  color: var(--bom);
+}
+
+.atencao {
+  color: var(--atencao);
+}
+
+.ruim {
+  color: var(--ruim);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+dt {
+  color: var(--texto-suave);
+}
+
+dd {
+  margin: 0;
+}
+
+/* Mensagem e itens lidos */
+
+blockquote {
+  margin: 0.5rem 0;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--fundo-suave);
+}
+
+mark {
+  color: inherit;
+  background: var(--marcado);
+}
+
+.item.destacado {
+  box-shadow: -4px 0 0 var(--marcado);
+}
+
+.item small {
+  display: block;
+}
+
+.trecho {
+  padding: 0;
+  font-style: italic;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+.duvidas {
+  margin: 0.5rem 0;
+  font-weight: 700;
+}
+
+.fechar {
+  padding: 0.75rem 0;
+  border-top: 2px solid var(--linha);
+}
+
+/* Tabelas */
+
+.tabela {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--linha);
+}
+
+td small {
+  display: block;
+}
+
+.numero {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.paginas,
+.tabela + button,
+.lista + button {
+  margin: 1rem 0;
+}
+
+.total {
+  text-align: right;
+}
+
+/* Formulários */
+
+form,
+fieldset {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+form.linha {
+  display: flex;
+}
+
+.estreito {
+  max-width: 24rem;
+}
+
+fieldset {
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--linha);
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+input,
+select,
+textarea,
+button,
+.botao {
+  font: inherit;
+  max-width: 100%;
+}
+
+input,
+select,
+textarea {
+  padding: 0.45rem 0.6rem;
+  color: inherit;
+  background: var(--fundo);
+  border: 1px solid var(--texto-suave);
+}
+
+input[type='number'] {
+  width: 9rem;
+}
+
+input[type='radio'] {
+  margin-top: 0.35rem;
+}
+
+form > label,
+form > label > :is(input, textarea),
+.escolher,
+.escolher input {
+  width: 100%;
+}
+
+form > label,
+.escolher {
+  max-width: 36rem;
+}
+
+.opcao {
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.escolher ul {
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--linha);
+}
+
+.escolher li button {
+  width: 100%;
+  text-align: left;
+  border: none;
+}
+
+button,
+.botao {
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  color: var(--texto);
+  text-decoration: none;
+  background: var(--fundo);
+  border: 1px solid var(--texto-suave);
+  cursor: pointer;
+}
+
+button.principal,
+.botao.principal {
+  color: var(--sobre-principal);
+  background: var(--principal);
+  border-color: var(--principal);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Passeio */
+
+.passeio {
+  padding: 0;
+  list-style: none;
+}
+
+.passeio li {
+  margin-bottom: 2rem;
+}
+
+.passeio img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--linha);
 }
