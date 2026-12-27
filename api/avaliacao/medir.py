@@ -5,7 +5,7 @@ Uso, dentro de api/ e com um PostgreSQL (o endereço em DATABASE_URL):
     python -m avaliacao.medir                    mede com as leituras gravadas
     python -m avaliacao.medir --detalhes         mostra também cada item que não saiu certo
     python -m avaliacao.medir --gravar           antes, pede à IA as leituras que faltam
-    python -m avaliacao.medir --gravar --final   inclui as 12 separadas. Só no fim
+    python -m avaliacao.medir --gravar --prova   inclui a prova guardada. Só uma vez, no fim
 
 A tabela publicada é a saída deste comando em RESULTADO.md, e um teste confere se está em dia.
 
@@ -23,6 +23,7 @@ from collections import Counter
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -46,7 +47,7 @@ from app.modelos import (
     Produto,
     StatusDaLeitura,
 )
-from avaliacao.gabarito import CONJUNTOS, RECEBIDAS_EM, Caso, ler_casos
+from avaliacao.gabarito import CONJUNTOS, PASTA, PROVAS, RECEBIDAS_EM, Caso, ler_casos
 from avaliacao.notas import Lido, Nota, Resultado, comparar
 from avaliacao.sem_ia import LeitorSemIA
 
@@ -350,12 +351,29 @@ def _resumo(lido: Lido) -> str:
 
 TITULOS = {
     "ajuste": "As 28 mensagens de ajuste",
-    "final": "As 12 separadas",
+    "prova-1": "A primeira prova: 12 mensagens",
+    "prova-2": "A segunda prova: 12 mensagens novas",
 }
-EXPLICACAO = {
-    "ajuste": "O leitor foi melhorado olhando para elas, então o resultado aqui é otimista.",
-    "final": "Ficaram fora de todo ajuste. São a medida mais honesta, mas são poucas.",
-}
+OTIMISTA = "O leitor foi melhorado olhando para elas, então o resultado aqui é otimista."
+DEPOIS = (
+    "As mesmas mensagens com o leitor de hoje. Ele foi corrigido com o que esta prova mostrou, "
+    "então este resultado também é otimista."
+)
+
+
+def _guardada(prova: str) -> Path:
+    """A tabela da prova como saiu na primeira vez. Não muda quando o leitor melhora."""
+    return PASTA / "provas" / f"{prova}.md"
+
+
+def guardar_provas(config: Config) -> None:
+    for prova in PROVAS:
+        if not _guardada(prova).exists():
+            resultado = medir_tudo(ler_casos([prova]), config)
+            _guardada(prova).write_text(
+                f"Medida uma vez, em {date.today().isoformat()}, antes de qualquer ajuste olhando "
+                f"para ela. É a medida honesta.\n\n{tabela(resultado)}\n"
+            )
 
 
 def relatorio(config: Config, *, com_detalhes: bool = False) -> str:
@@ -363,22 +381,32 @@ def relatorio(config: Config, *, com_detalhes: bool = False) -> str:
     partes = ["# Quanto o leitor de pedidos acerta"]
     for conjunto in CONJUNTOS:
         resultado = medir_tudo(ler_casos([conjunto]), config)
-        if resultado:
-            partes += [f"## {TITULOS[conjunto]}", EXPLICACAO[conjunto], tabela(resultado)]
-            if com_detalhes:
-                partes.append(detalhes(resultado))
+        if not resultado:
+            continue
+        partes.append(f"## {TITULOS[conjunto]}")
+        if conjunto in PROVAS:
+            guardada = _guardada(conjunto).read_text().strip()
+            partes.append(guardada)
+            if tabela(resultado) not in guardada:
+                partes += ["### Depois das correções", DEPOIS, tabela(resultado)]
+        else:
+            partes += [OTIMISTA, tabela(resultado)]
+        if com_detalhes:
+            partes.append(detalhes(resultado))
     return "\n\n".join(partes) + "\n"
 
 
 def main() -> None:
     leitor = argparse.ArgumentParser(description="Mede quanto o leitor de pedidos acerta.")
     leitor.add_argument("--gravar", action="store_true", help="pede à IA o que falta")
-    leitor.add_argument("--final", action="store_true", help="com --gravar, lê as 12 separadas")
+    leitor.add_argument("--prova", action="store_true", help="com --gravar, lê a prova guardada")
     leitor.add_argument("--detalhes", action="store_true", help="mostra o que não saiu certo")
     pedido = leitor.parse_args()
     config = Config()
     if pedido.gravar:
-        gravar(ler_casos(CONJUNTOS if pedido.final else CONJUNTOS[:1]), config)
+        gravar(ler_casos(CONJUNTOS if pedido.prova else CONJUNTOS[:1]), config)
+        if pedido.prova:
+            guardar_provas(config)
     print(relatorio(config, com_detalhes=pedido.detalhes), end="")
 
 

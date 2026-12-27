@@ -138,11 +138,10 @@ def test_leitor_sem_ia_acha_prazo_e_repeticao() -> None:
     assert [item.descricao for item in lida.itens] == ["mouse sem fio"]
 
 
-def test_as_40_mensagens_estao_completas() -> None:
-    ajuste, final = (ler_casos([conjunto]) for conjunto in CONJUNTOS)
-    assert (len(ajuste), len(final)) == (28, 12)
-    assert len({caso.id for caso in ajuste + final}) == 40
-    assert len({caso.texto for caso in ajuste + final}) == 40
+def test_as_mensagens_estao_completas_e_sem_repetir() -> None:
+    assert [len(ler_casos([conjunto])) for conjunto in CONJUNTOS] == [28, 12, 12]
+    casos = ler_casos(CONJUNTOS)
+    assert len({caso.id for caso in casos}) == len({caso.texto for caso in casos}) == 52
 
 
 def test_tabela_publicada_esta_em_dia(app: FastAPI) -> None:

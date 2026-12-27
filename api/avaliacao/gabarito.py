@@ -1,7 +1,8 @@
 """As mensagens inventadas e o pedido certo de cada uma, como uma pessoa atenta entenderia.
 
-São dois arquivos. `ajuste.toml` serve para melhorar o leitor. `final.toml` fica separado e só é
-medido no fim: um leitor ajustado olhando para a prova sempre parece melhor do que é.
+`ajuste.toml` serve para melhorar o leitor. Cada prova fica guardada e é medida uma vez só: um
+leitor ajustado olhando para a prova sempre parece melhor do que é. Depois de usada para corrigir o
+leitor, ela vira mais uma de ajuste, e a próxima medida honesta precisa de uma prova nova.
 """
 
 import re
@@ -17,7 +18,8 @@ from app.conferencia import Duvida, palavras, singular
 from app.embalagem import Medida, em_unidades
 
 PASTA = Path(__file__).parent
-CONJUNTOS = ("ajuste", "final")
+PROVAS = ("prova-1", "prova-2")
+CONJUNTOS = ("ajuste", *PROVAS)
 # Todas chegaram nesta terça-feira. As datas de entrega do gabarito contam daqui.
 RECEBIDAS_EM = datetime(2026, 12, 8, 10, tzinfo=ZoneInfo("America/Sao_Paulo"))
 O_DE_SEMPRE = "o de sempre"

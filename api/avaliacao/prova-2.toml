@@ -1,0 +1,197 @@
+# A segunda prova: 12 mensagens escritas por quem não conhece o leitor nem os erros dele.
+# Não olhar para elas ao mexer no prompt ou nas regras. Mesmo formato de ajuste.toml.
+
+[[mensagem]]
+id = "direta-6"
+tipo = "direta"
+cliente = "Advocacia Vírgula & Ponto"
+texto = """
+Bom dia, tudo bem?
+
+Por gentileza, separar para o escritório 2 caixas de papel A4 90g e 20 pastas com elástico. Conseguem entregar na sexta-feira?
+
+Obrigada,
+Marlene
+"""
+certo = [
+    "2 caixas: Papel sulfite A4 90 g",
+    "20 unidades: Pasta com elástico ofício",
+]
+entrega = "2026-12-11"
+
+[[mensagem]]
+id = "direta-7"
+tipo = "direta"
+cliente = "Informática Tecla Certa"
+texto = """
+Oi, manda pra gente 1 caixa de mouse com fio, 2 caixas de teclado e 15 cabos hdmi. Pode faturar no mesmo cnpj de sempre
+"""
+certo = [
+    "1 caixa: Mouse óptico com fio USB",
+    "2 caixas: Teclado com fio USB ABNT2",
+    "15 unidades: Cabo HDMI 2 m",
+]
+
+[[mensagem]]
+id = "abreviada-7"
+tipo = "abreviada"
+cliente = "Contabilidade Três Colunas"
+texto = """
+bdia, qro 3 cx sulfit a4 75g, 2 cx grampo 26/6 e 1 tonner preto. vlw
+"""
+certo = [
+    "3 caixas: Papel sulfite A4 75 g",
+    "2 caixas: Grampo 26/6 com 5.000",
+    "1 unidade: Toner preto compatível, modelo 15",
+]
+nota = "No grampo, a unidade é a caixinha e a embalagem é a caixa com 20. 'cx' foi lido como a embalagem, mas o cliente poderia estar falando de 2 caixinhas."
+
+[[mensagem]]
+id = "abreviada-8"
+tipo = "abreviada"
+cliente = "Mercadinho da Ladeira"
+texto = """
+opa blz? me ve ai 2 cxs d canta azul, 30 cad broxura e 6 cola bastao pfv
+dps me passa o total q faço o pix
+"""
+certo = [
+    "2 caixas: Caneta esferográfica azul 0,7 mm",
+    "30 unidades: Caderno brochura 96 folhas",
+    "6 unidades: Cola em bastão 40 g",
+]
+
+[[mensagem]]
+id = "por_extenso-6"
+tipo = "por_extenso"
+cliente = "Creche Pé de Moleque"
+texto = """
+Oi, bom dia! Aqui é a Sônia da creche. A gente vai precisar de um cento de lápis preto, meia caixa de borracha, daquela branquinha sem cheiro, e duas dúzias de estojo de lápis de cor. As crianças acabam com tudo rsrs. Obrigada viu
+"""
+certo = [
+    "100 unidades: Lápis preto HB",
+    "20 unidades: Borracha branca macia",
+    "24 estojos: Lápis de cor 24 cores",
+]
+
+[[mensagem]]
+id = "caixa_e_unidade-5"
+tipo = "caixa_e_unidade"
+cliente = "Papelaria Folha Nova"
+texto = """
+[áudio transcrito] Oi querida, tudo bom? Então, anota aí pra mim, é duas caixas de caneta vermelha, três pacotes do caderno brochura, aí de marca-texto eu quero só oito avulso mesmo que tá saindo pouco, e cinco rolos daquela fita transparente larga. É isso, tá? Beijo, tchau tchau
+"""
+certo = [
+    "2 caixas: Caneta esferográfica vermelha 0,7 mm",
+    "3 pacotes: Caderno brochura 96 folhas",
+    "8 unidades: Marca-texto amarelo",
+    "5 rolos: Fita adesiva transparente 45 mm",
+]
+
+[[mensagem]]
+id = "lista_longa-5"
+tipo = "lista_longa"
+cliente = "Papelaria Ponto e Vírgula"
+texto = """
+Bom dia pessoal, segue a reposição da loja. Entregar segunda de manhã por favor, à tarde fico sozinho no balcão
+
+4 cx caneta azul
+2 cx caneta esferografica preta
+1 cx caneta vermelha
+6 pacotes caderno universitario 10 materias
+3 pacotes caderno universitario 1 materia
+1 cx lapis preto
+2 cx borracha branca
+24 cola bastão
+1 cx marca texto
+10 rolos fita transparente
+5 agendas
+2 calculadoras de mesa
+
+Qualquer falta me avisa antes
+Abs, Nivaldo
+"""
+certo = [
+    "4 caixas: Caneta esferográfica azul 0,7 mm",
+    "2 caixas: Caneta esferográfica preta 0,7 mm",
+    "1 caixa: Caneta esferográfica vermelha 0,7 mm",
+    "6 pacotes: Caderno universitário 10 matérias",
+    "3 pacotes: Caderno universitário 1 matéria",
+    "1 caixa: Lápis preto HB",
+    "2 caixas: Borracha branca macia",
+    "24 unidades: Cola em bastão 40 g",
+    "1 caixa: Marca-texto amarelo",
+    "10 rolos: Fita adesiva transparente 45 mm",
+    "5 unidades: Agenda diária capa dura",
+    "2 unidades: Calculadora de mesa 12 dígitos",
+]
+entrega = "2026-12-14"
+
+[[mensagem]]
+id = "vaga-6"
+tipo = "vaga"
+cliente = "Colégio Monte Sereno"
+texto = """
+Bom dia! Estamos fechando as provas finais e o material da secretaria está acabando. Precisamos de canetão pra quadro branco, 10 pastas e papel A4 de 75. Dá pra mandar ainda essa semana?
+Prof. Edmar
+"""
+certo = [
+    "? : Marcador de quadro branco preto",
+    "10 unidades: ?",
+    "? : Papel sulfite A4 75 g",
+]
+entrega = "?"
+nota = "'Pastas' serve para a pasta com elástico e para a suspensa. O colégio costuma comprar a com elástico, mas a mensagem não diz qual é."
+
+[[mensagem]]
+id = "nao_existe-4"
+tipo = "nao_existe"
+cliente = "Clínica Bem-te-vi"
+texto = """
+Oi, bom dia, é da recepção da clínica. Preciso de 3 frascos de tinta preta pra impressora de tanque, 2 grampeadores e uma calculadora de mesa, a nossa caiu no chão e não liga mais 😩
+"""
+certo = [
+    "3 frascos: Tinta preta para tanque 70 ml",
+    "2 unidades: ?",
+    "1 unidade: Calculadora de mesa 12 dígitos",
+]
+nota = "Grampeador não existe no catálogo, que só tem o grampo 26/6."
+
+[[mensagem]]
+id = "de_sempre-3"
+tipo = "de_sempre"
+cliente = "Copiadora Sai na Hora"
+texto = """
+fala meu amigo, salva nós aqui kkkk repete o ultimo pedido pra mim e bota mais um toner junto. preciso disso amanhã sem falta, fim de ano a máquina não para
+"""
+certo = [
+    "o de sempre",
+    "1 unidade: Toner preto compatível, modelo 15",
+]
+entrega = "2026-12-09"
+nota = "O toner é um acréscimo ao pedido repetido, mesmo que o pedido anterior já tenha toner."
+
+[[mensagem]]
+id = "nao_e_pedido-4"
+tipo = "nao_e_pedido"
+cliente = "Gráfica Tinta Fresca"
+texto = """
+Bom dia. Conferi agora a entrega da semana passada e vieram 17 pacotes de papel fotográfico, só que na nota consta 20. O A3 veio certo, 4 caixas. Queria saber como fica o boleto, se vocês vão descontar os 3 que faltaram, porque ele vence dia 15 e eu não vou pagar por material que não recebi. Aguardo retorno.
+"""
+certo = []
+nota = "O cliente reclama da falta e pergunta sobre o desconto no boleto; não pede o envio dos 3 pacotes. O dia 15 é o vencimento, não prazo de entrega."
+
+[[mensagem]]
+id = "mudou_de_ideia-3"
+tipo = "mudou_de_ideia"
+cliente = "Ateliê Lápis Torto"
+texto = """
+Oii, me separa 10 lápis de cor de 24 cores, 3 pacotes de papel fotográfico e 12 borrachas
+ih pera, abri o armário aqui e ainda tem borracha de monte, tira
+e o lápis de cor faz uma caixa fechada então, em vez dos 10, que em janeiro tem turma nova
+pago na entrega como sempre tá
+"""
+certo = [
+    "1 caixa: Lápis de cor 24 cores",
+    "3 pacotes: Papel fotográfico A4 brilhante",
+]
+nota = "No papel fotográfico, o pacote é a unidade do produto, não a embalagem. Janeiro é quando começa a turma nova, não prazo de entrega."

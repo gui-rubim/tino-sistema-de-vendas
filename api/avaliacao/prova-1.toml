@@ -1,5 +1,5 @@
-# As 12 separadas, sorteadas por tipo. Não olhar para elas ao mexer no prompt ou nas regras.
-# Mesmo formato de ajuste.toml.
+# A primeira prova: 12 mensagens sorteadas por tipo e medidas uma vez, em 2026-12-26.
+# O leitor já foi corrigido com o que elas mostraram, então agora elas também são de ajuste.
 
 [[mensagem]]
 id = "direta-4"
