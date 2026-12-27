@@ -62,7 +62,7 @@ A IA só transcreve. Quem confere é o código, e quem decide é uma pessoa.
 
 1. A IA copia da mensagem os trechos com produto, quantidade, medida, preço citado e data. Ela não recebe o catálogo, os preços, o estoque nem o nome do cliente.
 2. O código procura cada trecho na mensagem. O que não está escrito lá é descartado e anotado. O contrário também: uma parte com quantidade e nome de produto que a IA pulou vira pergunta.
-3. O produto é procurado pelo código, pelo apelido que aquele cliente já usou e pelo nome parecido. Se mais de um serve, a API pergunta e mostra até cinco opções. Também pergunta quando falta a quantidade ou quando não dá para saber se é caixa ou unidade.
+3. O produto é procurado pelo código, pelo apelido que aquele cliente já usou e pelo nome parecido. Se mais de um serve, a API pergunta e mostra até cinco opções. Também pergunta quando falta a quantidade ou quando não dá para saber se é caixa ou unidade. E pergunta quando o cliente pede e depois desiste, troca ou corrige na mesma mensagem.
 4. A resposta fica guardada como apelido daquele cliente, e na próxima mensagem a mesma pergunta não aparece.
 5. O rascunho segue o caminho dos outros pedidos, com o preço do sistema, o estoque, o crédito e a liberação do gerente.
 
@@ -78,11 +78,11 @@ O texto do PDF é tirado sem IA, em um processo separado com limite de tempo e d
 
 ## Quanto a leitura acerta
 
-São 40 mensagens inventadas, cada uma com o pedido certo anotado: abreviação, erro de digitação, áudio transcrito, lista longa, produto que não existe, "o de sempre", quem muda de ideia no meio e conversa que nem é pedido. O leitor é medido pelo mesmo caminho de uma mensagem de verdade.
+São mensagens inventadas, cada uma com o pedido certo anotado: abreviação, erro de digitação, áudio transcrito, lista longa, produto que não existe, "o de sempre", quem muda de ideia no meio e conversa que nem é pedido. O leitor é medido pelo mesmo caminho de uma mensagem de verdade.
 
 O número que mais importa é o **erro silencioso**: o item saiu errado, sumiu ou sobrou, e ninguém foi avisado. Uma pergunta a mais custa um clique. Um erro silencioso só aparece quando a caixa errada chega no cliente.
 
-O leitor foi melhorado olhando para 28 mensagens. As outras 12 ficaram guardadas e foram medidas uma vez só, no fim. São elas que valem:
+O leitor foi melhorado olhando para 28 mensagens. Outras 12 ficaram guardadas como prova e foram medidas uma vez só. São elas que valem:
 
 | | 12 guardadas, com IA | 12 guardadas, sem IA | 28 de ajuste, com IA | 28 de ajuste, sem IA |
 |---|---|---|---|---|
@@ -92,13 +92,15 @@ O leitor foi melhorado olhando para 28 mensagens. As outras 12 ficaram guardadas
 
 "Sem IA" é o mesmo caminho com expressões regulares no lugar do modelo.
 
-**A meta era no máximo 2% de erro silencioso, e o leitor ainda não chegou lá.** O 0% das 28 era otimista, porque as regras foram feitas olhando para elas. Com 36 itens a margem também é grande: o valor real pode estar entre 4% e 25%. Os quatro erros:
+**A meta era no máximo 2% de erro silencioso, e o leitor não chegou lá.** O 0% das 28 era otimista, porque as regras foram feitas olhando para elas. Com 36 itens a margem também é grande: o valor real pode estar entre 4% e 25%. Os quatro erros:
 
 - **Item cancelado:** o cliente pediu uma caixa de pasta e, no fim da mensagem, disse "pode tirar". A pasta continuou no pedido, sem nenhum aviso. É o pior dos quatro.
 - **"1 caixa de caneta azul e mais 20 avulsas da mesma":** as 20 viraram pergunta, mas a linha da caixa ficou como se estivesse completa.
 - **"O A4 comum, o de setenta e cinco"** (dois itens): a IA entendeu "o de setenta e cinco" como "o de sempre" e trouxe o pedido anterior. Os itens vieram marcados para confirmar, mas com a quantidade errada.
 
-Por isso todo pedido lido passa por uma pessoa antes de ser aprovado. A tabela completa, com outro modelo e outro prompt, está em [`api/avaliacao/RESULTADO.md`](api/avaliacao/RESULTADO.md).
+Os quatro foram corrigidos. Se o cliente volta a falar de um item que já pediu, ou diz "pode tirar" e "cancela tudo", o item não some nem passa direto: vira pergunta. "Mais 20 da mesma" pega o produto do item anterior. Com as correções, essas 12 mensagens não têm mais nenhum erro silencioso, mas isso já não prova nada, porque o leitor foi corrigido olhando para elas. Uma segunda prova, com 12 mensagens novas, está guardada e ainda não foi medida.
+
+De qualquer forma, todo pedido lido passa por uma pessoa antes de ser aprovado. A tabela completa, com outro modelo e outro prompt, está em [`api/avaliacao/RESULTADO.md`](api/avaliacao/RESULTADO.md).
 
 As leituras da IA ficam gravadas em `api/avaliacao/respostas`, então medir de novo não gasta cota:
 
