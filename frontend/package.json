@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "passeio": "node passeio.ts",
     "tipos": "openapi-typescript ../api/openapi.json -o src/api/tipos.ts"
   },
   "dependencies": {

@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
+import { Titulo } from '../componentes/Titulo'
 
 export function NaoEncontrada() {
   return (
     <>
-      <h1>Página não encontrada</h1>
+      <Titulo aba="Página não encontrada">Página não encontrada</Titulo>
       <p>
         <Link to="/">Voltar para o início</Link>
       </p>
